@@ -2,17 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D40511">
 
-<title>DHL Operational Control | Soporte</title>
+<title>Cockpit TRANSFER · DHL Operational Control</title>
 
 <style>
 :root{
     --dhl-red:#D40511;
     --dhl-yellow:#FFCC00;
-    --bg:#f5f5f5;
-    --ok:#1f7a1f;
-    --warning:#a67c00;
+    --bg:#f3f4f6;
+    --ink:#202124;
+    --muted:#667085;
+    --green:#16834a;
+    --border:#e5e7eb;
 }
 
 *{
@@ -22,693 +25,682 @@
 
 body{
     margin:0;
+    min-height:100vh;
     background:var(--bg);
+    color:var(--ink);
 }
 
 header{
-    background:var(--dhl-yellow);
-    padding:14px 18px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:12px;
-    flex-wrap:wrap;
+    background:var(--dhl-red);
+    color:white;
+    padding:18px 16px;
+    text-align:center;
+    border-bottom:5px solid var(--dhl-yellow);
 }
 
-.header-info h1{
+header h1{
     margin:0;
-    color:var(--dhl-red);
     font-size:22px;
 }
 
-.header-info span{
-    display:block;
-    margin-top:4px;
-    font-size:13px;
-    font-weight:bold;
-}
-
-.header-actions{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-}
-
-.header-btn,
-.primary-btn,
-.secondary-btn{
-    border:none;
-    padding:12px 14px;
-    border-radius:12px;
-    font-weight:bold;
-    cursor:pointer;
-}
-
-.header-btn,
-.primary-btn{
-    background:var(--dhl-red);
-    color:white;
-}
-
-.secondary-btn{
-    background:#eee;
-    color:#333;
-}
-
-.container{
-    max-width:1450px;
-    margin:auto;
-    padding:16px;
-}
-
-.tabs{
-    display:flex;
-    gap:8px;
-    overflow-x:auto;
-    padding-bottom:10px;
-}
-
-.tab-btn{
-    border:none;
-    padding:12px 16px;
-    border-radius:999px;
-    background:white;
-    font-weight:bold;
-    cursor:pointer;
-    box-shadow:0 2px 8px rgba(0,0,0,.08);
-    white-space:nowrap;
-}
-
-.tab-btn.active{
-    background:var(--dhl-red);
-    color:white;
-}
-
-.panel{
-    background:white;
-    border-radius:22px;
-    padding:18px;
-    box-shadow:0 4px 14px rgba(0,0,0,.08);
-    margin-top:12px;
-}
-
-.panel h2{
-    margin-top:0;
-    color:var(--dhl-red);
-}
-
-.empty-state{
-    background:#fafafa;
-    border-radius:16px;
-    padding:18px;
-    font-weight:bold;
-    color:#555;
-}
-
-.filters-grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-    gap:10px;
-    margin-bottom:14px;
-}
-
-.filters-grid input,
-.filters-grid select{
-    width:100%;
-    padding:12px;
-    border-radius:12px;
-    border:1px solid #ccc;
-    font-weight:bold;
-}
-
-.form-actions{
-    display:flex;
-    gap:10px;
-    margin:14px 0;
-    flex-wrap:wrap;
-}
-
-.table-wrap{
-    overflow-x:auto;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    min-width:1250px;
-}
-
-th,td{
-    padding:10px;
-    border-bottom:1px solid #eee;
-    text-align:center;
+header p{
+    margin:6px 0 0;
     font-size:13px;
 }
 
-th{
-    background:#fff7cc;
+main{
+    width:min(100% - 24px,600px);
+    margin:18px auto 40px;
 }
 
-td:first-child,
-th:first-child{
-    text-align:left;
-}
-
-.badge{
-    display:inline-block;
-    padding:6px 10px;
-    border-radius:999px;
-    background:#f0f0f0;
-    font-weight:bold;
-    font-size:12px;
-}
-
-.badge.ok{
-    background:#e8f7e8;
-    color:var(--ok);
-}
-
-.badge.warning{
-    background:#fff4cc;
-    color:var(--warning);
-}
-
-.eye-btn{
-    border:none;
-    background:#fff4cc;
-    color:#333;
-    padding:7px 10px;
-    border-radius:10px;
-    font-weight:bold;
-    cursor:pointer;
-}
-
-.app-modal{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:rgba(0,0,0,.55);
-    z-index:999;
-    justify-content:center;
-    align-items:center;
-    padding:16px;
-}
-
-.modal-card{
-    width:100%;
-    max-width:760px;
-    max-height:88vh;
-    overflow:auto;
+.card{
     background:white;
-    border-radius:24px;
-    padding:22px;
-    box-shadow:0 12px 35px rgba(0,0,0,.25);
+    border-radius:18px;
+    padding:17px;
+    box-shadow:0 5px 22px rgba(0,0,0,.06);
+    margin-bottom:15px;
 }
 
-.modal-header{
+h2{
+    font-size:17px;
+    margin:0 0 14px;
+}
+
+.user-info{
     display:flex;
     justify-content:space-between;
     align-items:center;
     gap:10px;
-    margin-bottom:16px;
+    flex-wrap:wrap;
 }
 
-.modal-header h2{
-    margin:0;
-    color:var(--dhl-red);
+.user-name{
+    font-weight:bold;
+    font-size:15px;
 }
 
-.close-btn{
-    border:none;
-    width:38px;
-    height:38px;
-    border-radius:50%;
+.group-label{
+    color:var(--muted);
+    font-size:12px;
+    margin-top:5px;
+}
+
+.status{
+    background:#f1f3f5;
+    padding:12px;
+    border-radius:12px;
+    font-size:14px;
+    line-height:1.45;
+    color:#344054;
+    margin-bottom:12px;
+}
+
+.status.error{
+    background:#fff0f0;
+    color:#a40000;
+}
+
+.status.success{
+    background:#eaf7ef;
+    color:#116638;
+}
+
+.status.warning{
+    background:#fff7df;
+    color:#775500;
+}
+
+button{
+    border:0;
+    border-radius:12px;
+    padding:14px 12px;
+    font-size:15px;
     font-weight:bold;
     cursor:pointer;
+    min-height:48px;
 }
 
-.modal-grid{
-    display:grid;
-    grid-template-columns:repeat(2,1fr);
-    gap:10px;
-    margin-bottom:14px;
+button:disabled{
+    opacity:.45;
+    cursor:not-allowed;
 }
 
-.modal-box{
-    background:#fafafa;
-    border-radius:14px;
-    padding:10px;
+.primary{
+    background:var(--dhl-red);
+    color:white;
 }
 
-.modal-box span{
-    display:block;
-    font-size:12px;
-    color:#666;
-    font-weight:bold;
+.secondary{
+    background:#eceff3;
+    color:#252525;
 }
 
-.modal-box strong{
-    display:block;
-    margin-top:4px;
-    color:#111;
+.success-btn{
+    background:var(--green);
+    color:white;
 }
 
-.ocr-table{
+.full{
     width:100%;
-    min-width:0;
+    margin-top:12px;
 }
 
-.ocr-table th,
-.ocr-table td{
-    font-size:12px;
-    padding:8px;
+.method-selector{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin:12px 0;
 }
 
-.app-version{
-    position:fixed;
-    left:10px;
-    bottom:8px;
+.method-btn{
+    border:2px solid #e0e3e8;
+    background:#f7f8fa;
+    color:#30343b;
+    min-height:76px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:5px;
+}
+
+.method-btn .method-icon{
+    font-size:23px;
+}
+
+.method-btn small{
     font-size:11px;
-    color:#777;
-    background:rgba(255,255,255,.85);
-    padding:4px 8px;
+    font-weight:normal;
+}
+
+.method-btn.selected{
+    border-color:var(--green);
+    background:#eaf7ef;
+    color:var(--green);
+}
+
+.method-btn.recommended::after{
+    content:"PRINCIPAL";
+    font-size:9px;
+    background:var(--dhl-yellow);
+    color:#222;
+    padding:3px 7px;
     border-radius:10px;
-    z-index:9999;
     font-weight:bold;
-    max-width:260px;
-    white-space:nowrap;
+}
+
+.reader-panel{
+    background:#f8f9fb;
+    border:1px solid #d7dce2;
+    padding:14px;
+    border-radius:14px;
+    margin-top:12px;
+}
+
+.reader-panel.ring-active{
+    border-color:var(--green);
+    background:#f0faf4;
+}
+
+.reader-title{
+    font-weight:bold;
+    font-size:14px;
+    margin-bottom:7px;
+}
+
+.reader-description{
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
+    margin-bottom:10px;
+}
+
+.ring-input{
+    width:100%;
+    border:2px solid #b9c0ca;
+    border-radius:12px;
+    background:white;
+    padding:15px;
+    font-size:19px;
+    font-weight:bold;
+    letter-spacing:1px;
+    text-align:center;
+    margin:0;
+}
+
+.ring-input:focus{
+    outline:none;
+    border-color:var(--dhl-red);
+    box-shadow:0 0 0 3px rgba(212,5,17,.12);
+}
+
+.reader-status{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:9px;
+    line-height:1.4;
+}
+
+.reader-actions{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:9px;
+    margin-top:10px;
+}
+
+.reader-actions button{
+    font-size:13px;
+    padding:12px 8px;
+}
+
+.camera-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/5;
+    max-height:58vh;
+    background:#171717;
+    border-radius:14px;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:none;
+}
+
+.camera-placeholder{
+    color:white;
+    text-align:center;
+    padding:24px;
+    line-height:1.5;
+}
+
+.camera-placeholder .symbol{
+    font-size:52px;
+    display:block;
+    margin-bottom:12px;
+}
+
+.scan-frame{
+    display:none;
+    position:absolute;
+    width:min(68%,270px);
+    aspect-ratio:1;
+    border:3px solid var(--dhl-yellow);
+    border-radius:18px;
+    box-shadow:0 0 0 999px rgba(0,0,0,.16);
     pointer-events:none;
 }
 
-/* REPORTES CODPID */
-.report-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
-.report-subtab{border:1px solid #ddd;background:#f5f5f5;padding:10px 15px;border-radius:999px;font-weight:bold;cursor:pointer}
-.report-subtab.active{background:var(--dhl-red);color:#fff;border-color:var(--dhl-red)}
-.codpid-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 18px}
-.codpid-kpi{border:1px solid #e8e8e8;border-radius:15px;padding:14px;background:#fff}
-.codpid-kpi span{display:block;color:#666;font-size:12px;font-weight:bold}
-.codpid-kpi strong{display:block;font-size:27px;margin-top:6px;color:#202124}
-.codpid-note{padding:12px 14px;border-radius:12px;background:#fff8df;color:#705500;font-size:13px;line-height:1.45;margin:10px 0}
-.codpid-table{min-width:1050px}
+.scan-frame::after{
+    content:"";
+    position:absolute;
+    left:8%;
+    right:8%;
+    top:50%;
+    height:2px;
+    background:white;
+    box-shadow:0 0 8px white;
+}
 
-@media(max-width:600px){
-    header{
-        padding:12px;
-    }
+.camera-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:12px;
+}
 
-    .header-info h1{
-        font-size:18px;
-    }
+.qr-value{
+    background:#f7f7f8;
+    border:1px dashed #c7cbd1;
+    border-radius:12px;
+    padding:14px;
+    margin-top:10px;
+    font-size:17px;
+    font-weight:bold;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+}
 
-    .header-btn{
-        padding:9px 12px;
-        font-size:13px;
-    }
+.sheet-preview{
+    display:none;
+    border:2px solid var(--dhl-yellow);
+    border-radius:14px;
+    padding:16px;
+    margin-top:14px;
+    text-align:center;
+}
 
-    .container{
-        padding:12px;
-    }
+.sheet-preview .number{
+    font-size:48px;
+    font-weight:bold;
+    color:var(--dhl-red);
+}
 
-    .panel{
-        padding:14px;
-        border-radius:18px;
-    }
+.sheet-preview .description{
+    font-size:13px;
+    color:var(--muted);
+}
 
-    .modal-grid{
+.confirm-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:12px;
+}
+
+.confirm-actions button{
+    width:100%;
+    min-width:0;
+    margin:0;
+}
+
+.pool-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+}
+
+.counter{
+    background:#eaf7ef;
+    color:#116638;
+    padding:8px 12px;
+    border-radius:20px;
+    font-weight:bold;
+    font-size:13px;
+}
+
+.pool-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:14px;
+}
+
+.pool-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    border:1px solid var(--border);
+    padding:12px;
+    border-radius:12px;
+}
+
+.pool-number{
+    font-size:18px;
+    font-weight:bold;
+}
+
+.pool-status{
+    background:#eaf7ef;
+    color:#116638;
+    border-radius:20px;
+    padding:6px 10px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.empty{
+    text-align:center;
+    color:var(--muted);
+    padding:20px 8px;
+    font-size:13px;
+}
+
+footer{
+    text-align:center;
+    color:#7b8190;
+    font-size:11px;
+    padding:0 12px 25px;
+}
+
+.hidden{
+    display:none !important;
+}
+
+@media(max-width:360px){
+    .confirm-actions{
         grid-template-columns:1fr;
     }
 }
 
-/* CONTINGENCIA CODPID - SOPORTE */
-.codpid-support-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
-.codpid-support-box{background:#fafafa;border:1px solid #e5e5e5;border-radius:15px;padding:14px}
-.codpid-support-box label{display:block;font-size:12px;color:#555;font-weight:bold;margin-bottom:7px}
-.codpid-support-box input,.codpid-support-box select,.codpid-support-box textarea{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px;font-weight:bold}
-.codpid-support-box textarea{min-height:80px;resize:vertical}
-.codpid-support-status{padding:12px;border-radius:12px;background:#f3f3f3;margin:10px 0;font-weight:bold}
-.codpid-support-table{min-width:900px}
-.codpid-support-table button{margin:2px}
-.codpid-support-warning{background:#fff4cc;color:#705500;padding:12px;border-radius:12px;margin:10px 0;font-size:13px;line-height:1.45}
-
+@media(min-width:500px){
+    .camera-wrap{
+        aspect-ratio:4/3;
+        max-height:440px;
+    }
+}
 </style>
 </head>
 
 <body>
 
 <header>
-    <div class="header-info">
-        <h1>🛠️ DHL Soporte Operativo</h1>
-        <span id="headerUser">Soporte</span>
-    </div>
-
-    <div class="header-actions">
-        <button class="header-btn" onclick="goDashboard()">Dashboard</button>
-        <button class="header-btn" onclick="logout()">Salir</button>
-    </div>
+    <h1>📦 DHL Operational Control</h1>
+    <p>Cockpit · Transfer (PE)</p>
 </header>
 
-<div class="container">
+<main>
 
-    <div class="tabs">
-        <button class="tab-btn active" id="tabCaptures" onclick="openTab('captures')">
-            Capturas
-        </button>
-
-        <button class="tab-btn" id="tabReports" onclick="openTab('reports')">
-            Reportes
-        </button>
-
-        <button class="tab-btn" id="tabUsers" onclick="openTab('users')">
-            Usuarios
-        </button>
-
-        <button class="tab-btn" id="tabCodpidSupport" onclick="openTab('codpidSupport')">
-            CodPid
-        </button>
-    </div>
-
-   <div class="panel" id="capturesPanel">
-    <h2>Capturas</h2>
-
-    <div class="filters-grid">
-        <select id="captureWarehouse">
-            <option value="ALL">Todas las naves</option>
-        </select>
-
-        <select id="captureArea">
-            <option value="ALL">Todas las áreas</option>
-            <option value="ZL">ZL</option>
-            <option value="PU">PU</option>
-        </select>
-
-        <select id="captureMaterial">
-            <option value="ALL">Todas las familias</option>
-        </select>
-
-        <input id="captureDateFrom" type="date">
-        <input id="captureDateTo" type="date">
-
-        <input id="captureContainerId" placeholder="Contenedor">
-        <input id="captureSequence" placeholder="Secuencia">
-    </div>
-
-    <div class="form-actions">
-        <button class="primary-btn" onclick="loadCaptures()">Buscar</button>
-    </div>
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Evento</th>
-                    <th>Fecha</th>
-                    <th>Hora</th>
-                    <th>Nave</th>
-                    <th>Área</th>
-                    <th>Familia</th>
-                    <th>Contenedor</th>
-                    <th>Secuencia</th>
-                    <th>Usuario</th>
-                    <th>Método</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-
-            <tbody id="capturesTable">
-                <tr>
-                    <td colspan="11">Usa los filtros para consultar capturas.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-    <div class="panel" id="reportsPanel" style="display:none;">
-        <h2>Reportes</h2>
-
-        <div class="report-subtabs">
-            <button class="report-subtab active" id="reportGeneralTab" onclick="openReportView('general')">Operación general</button>
-            <button class="report-subtab" id="reportCodpidTab" onclick="openReportView('codpid')">CodPid</button>
-        </div>
-
-        <section id="reportGeneralView">
-        <div class="filters-grid">
-            <select id="reportWarehouse">
-                <option value="ALL">Todas las naves</option>
-            </select>
-
-            <select id="reportArea">
-                <option value="ALL">Todas las áreas</option>
-                <option value="ZL">ZL</option>
-                <option value="PU">PU</option>
-            </select>
-
-            <select id="reportMaterial">
-                <option value="ALL">Todas las familias</option>
-            </select>
-
-            <input id="reportDateFrom" type="date">
-            <input id="reportDateTo" type="date">
-
-            <input id="reportTimeFrom" type="time">
-            <input id="reportTimeTo" type="time">
-
-            <input id="reportContainerId" placeholder="Contenedor">
-            <input id="reportSequence" placeholder="Secuencia">
-        </div>
-
-        <div class="form-actions">
-            <button class="primary-btn" onclick="loadReports()">Buscar</button>
-            <button class="secondary-btn" onclick="exportReportsExcel()">Exportar Excel</button>
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Evento</th>
-                        <th>Fecha</th>
-                        <th>Hora</th>
-                        <th>Nave</th>
-                        <th>Área</th>
-                        <th>Familia</th>
-                        <th>Contenedor</th>
-                        <th>Secuencia</th>
-                        <th>Usuario</th>
-                        <th>Método</th>
-                        <th>OCR</th>
-                    </tr>
-                </thead>
-
-                <tbody id="reportsTable">
-                    <tr>
-                        <td colspan="11">Usa los filtros para consultar información.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        </section>
-
-        <section id="reportCodpidView" style="display:none;">
-            <h2>Reporte de operación CodPid</h2>
-            <div class="codpid-note">
-                Consulta administrativa de movimientos CodPid. Esta vista es de solo lectura y utiliza exclusivamente codpidAudit, codpidContainers y codpidGroups.
+    <section class="card">
+        <div class="user-info">
+            <div>
+                <div class="user-name" id="userName">
+                    Verificando usuario...
+                </div>
+                <div class="group-label" id="groupLabel">
+                    Consultando grupo...
+                </div>
             </div>
-            <div class="filters-grid">
-                <select id="codpidGroupFilter"><option value="ALL">Todos los grupos</option></select>
-                <select id="codpidActionFilter">
-                    <option value="ALL">Todos los movimientos</option>
-                    <option value="REGISTER">Registro</option>
-                    <option value="REUSE">Reutilización</option>
-                    <option value="CONSUME">Consumo</option>
-                    <option value="POSITION_VERIFY">Validación de posición</option>
-                    <option value="MATERIAL_QR_VERIFY">Validación de QR de material</option>
-                    <option value="SUPPORT_SEQUENCE_ADJUST">Ajuste de secuencia (Soporte)</option>
-                    <option value="SUPPORT_RETIRE">Retiro de hoja (Soporte)</option>
-                    <option value="SUPPORT_CANCEL">Cancelación de hoja (Soporte)</option>
-                    <option value="SUPPORT_SUMMARY_SYNC">Sincronización de resumen operativo</option>
-                </select>
-                <select id="codpidResultFilter">
-                    <option value="ALL">Todos los resultados</option>
-                    <option value="SUCCESS">Exitosos</option>
-                    <option value="REJECTED">Rechazados</option>
-                </select>
-                <input id="codpidDateFrom" type="date" aria-label="Fecha inicial CodPid">
-                <input id="codpidDateTo" type="date" aria-label="Fecha final CodPid">
-                <input id="codpidUserFilter" placeholder="Usuario / ID empleado">
-                <input id="codpidSheetFilter" type="number" min="1" max="100" placeholder="Hoja (01–100)">
-            </div>
-            <div class="form-actions">
-                <button class="primary-btn" onclick="loadCodpidReports()">Consultar CodPid</button>
-                <button class="secondary-btn" onclick="exportCodpidReports()">Exportar CSV</button>
-            </div>
-            <div class="codpid-kpis">
-                <div class="codpid-kpi"><span>Registros exitosos</span><strong id="codpidKpiRegistered">—</strong></div>
-                <div class="codpid-kpi"><span>Consumos exitosos</span><strong id="codpidKpiConsumed">—</strong></div>
-                <div class="codpid-kpi"><span>Hojas disponibles actuales</span><strong id="codpidKpiAvailable">—</strong></div>
-                <div class="codpid-kpi"><span>Intentos rechazados</span><strong id="codpidKpiRejected">—</strong></div>
-            </div>
-            <div class="table-wrap">
-                <table class="codpid-table">
-                    <thead><tr>
-                        <th>Movimiento</th><th>Fecha</th><th>Hora</th><th>Grupo</th><th>Hoja</th>
-                        <th>Usuario</th><th>Perfil</th><th>Resultado</th><th>QR ZL</th><th>QR PU</th><th>Min. desde consumo anterior</th><th>Detalle</th>
-                    </tr></thead>
-                    <tbody id="codpidReportsTable"><tr><td colspan="12">Presiona “Consultar CodPid” para cargar los movimientos.</td></tr></tbody>
-                </table>
-            </div>
-            <p id="codpidReportStatus" class="codpid-note">Los indicadores se calculan con los eventos disponibles en la auditoría.</p>
-        </section>
-    </div>
 
-    <div class="panel" id="usersPanel" style="display:none;">
-        <h2>Usuarios</h2>
-        <div class="empty-state">
-            ""
-        </div>
-    </div>
-
-    <div class="panel" id="codpidSupportPanel" style="display:none;">
-        <h2>Contingencia administrativa CodPid</h2>
-        <div class="codpid-support-warning">
-            Herramienta exclusiva para Admin / IT. Permite ajustar el siguiente número esperado y sincronizar el resumen de hojas disponibles. La sincronización inicial debe ejecutarse con ZL y PU detenidos. Las hojas omitidas se calculan a partir del ajuste y solo se pueden retirar o cancelar si actualmente siguen disponibles. No se eliminan documentos ni auditoría.
-        </div>
-        <div class="codpid-support-grid">
-            <div class="codpid-support-box">
-                <label for="codpidSupportGroup">Grupo CodPid</label>
-                <select id="codpidSupportGroup"><option value="">Cargando grupos...</option></select>
-            </div>
-            <div class="codpid-support-box">
-                <label>Secuencia esperada actual</label>
-                <div id="codpidSupportCurrent" class="codpid-support-status">—</div>
-            </div>
-            <div class="codpid-support-box">
-                <label for="codpidSupportTarget">Nueva secuencia esperada (01–100)</label>
-                <input id="codpidSupportTarget" type="number" min="1" max="100" placeholder="Ej. 86">
-            </div>
-            <div class="codpid-support-box">
-                <label for="codpidSupportReason">Motivo obligatorio del ajuste</label>
-                <textarea id="codpidSupportReason" placeholder="Describe la contingencia operativa"></textarea>
-            </div>
-        </div>
-        <div class="form-actions">
-            <button class="primary-btn" onclick="adjustCodpidExpectedSequence()">Ajustar secuencia esperada</button>
-            <button class="secondary-btn" onclick="refreshCodpidSupport()">Actualizar datos</button>
-            <button class="secondary-btn" onclick="syncCodpidAvailableSummary()">Sincronizar resumen operativo</button>
-        </div>
-        <div id="codpidSupportStatus" class="codpid-support-status">Selecciona un grupo para consultar su secuencia.</div>
-        <h3>Hojas omitidas con registro y aún disponibles</h3>
-        <p class="codpid-note">Solo se listan hojas registradas que quedaron dentro del salto y conservan status <b>available</b>. Las hojas consumidas, inexistentes o ya retiradas/canceladas no aparecen como accionables.</p>
-        <div class="table-wrap">
-            <table class="codpid-support-table">
-                <thead><tr><th>Grupo</th><th>Hoja</th><th>ID registro</th><th>QR ZL</th><th>Estado</th><th>Acciones</th></tr></thead>
-                <tbody id="codpidSupportOmittedTable"><tr><td colspan="6">Selecciona un grupo y actualiza los datos.</td></tr></tbody>
-            </table>
-        </div>
-    </div>
-
-</div>
-<div class="app-modal" id="deleteCaptureModal">
-    <div class="modal-card">
-        <div class="modal-header">
-            <h2>Eliminar captura</h2>
-            <button class="close-btn" onclick="closeDeleteCaptureModal()">X</button>
-        </div>
-
-        <div id="deleteCaptureText" class="empty-state">
-            ¿Confirmas eliminar esta captura?
-        </div>
-
-        <div class="form-actions">
-            <button class="secondary-btn" onclick="closeDeleteCaptureModal()">
-                Cancelar
-            </button>
-
-            <button class="primary-btn" onclick="confirmDeleteCapture()">
-                Eliminar
+            <button class="secondary" id="refreshBtn">
+                ↻ Actualizar
             </button>
         </div>
-    </div>
-</div>
-    
-<div class="app-modal" id="editCaptureModal">
-    <div class="modal-card" style="max-width:920px;">
-        <div class="modal-header">
-            <h2>Editar captura</h2>
-            <button class="close-btn" onclick="closeEditCaptureModal()">X</button>
+    </section>
+
+    <!-- IDENTIFICACIÓN Y MÉTODO DE LECTURA -->
+
+    <section class="card" id="cameraSection">
+
+        <h2 id="readerStepTitle">1. Registrar hoja viajera</h2>
+
+        <div class="status" id="cameraStatus">
+            Usuario pendiente de validación.
         </div>
 
-        <div class="modal-grid">
-            <div class="modal-box">
-                <span>Familia</span>
-                <strong id="editCaptureMaterial">-</strong>
+        <div class="reader-title">
+            Selecciona el método de lectura
+        </div>
+
+        <div class="method-selector">
+
+            <button
+                type="button"
+                class="method-btn selected recommended"
+                id="ringMethodBtn"
+            >
+                <span class="method-icon">◉</span>
+                Ring Scanner
+                <small>Bluetooth HID</small>
+            </button>
+
+            <button
+                type="button"
+                class="method-btn"
+                id="cameraMethodBtn"
+            >
+                <span class="method-icon">▣</span>
+                Cámara
+                <small>Lector QR</small>
+            </button>
+
+        </div>
+
+        <!-- RING SCANNER -->
+
+        <div class="reader-panel" id="ringPanel">
+
+            <div class="reader-title" id="ringTitle">
+                ◉ Ring Scanner Bluetooth
             </div>
 
-            <div class="modal-box">
-                <span>Nave</span>
-                <strong id="editCaptureWarehouse">-</strong>
+            <div class="reader-description" id="ringDescription">
+                Conecta tu Ring Scanner. El lector se activa automáticamente al seleccionar este método.
+            </div>
+
+            <input
+                type="text"
+                id="ringInput"
+                class="ring-input"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                inputmode="none"
+                maxlength="60"
+                placeholder="Esperando lectura..."
+            >
+
+            <div class="reader-status" id="ringStatus">
+                Esperando activación...
+            </div>
+
+            <div class="reader-actions">
+
+                <button
+                    type="button"
+                    class="secondary"
+                    id="deactivateRingBtn"
+                    disabled
+                >
+                    Detener Ring
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- CÁMARA -->
+
+        <div class="hidden" id="cameraPanel">
+
+            <div class="camera-wrap">
+
+                <video id="video" playsinline muted></video>
+
+                <div class="camera-placeholder" id="placeholder">
+                    <span class="symbol">▦</span>
+                    Apunta al QR de identificación.
+                </div>
+
+                <div class="scan-frame" id="scanFrame"></div>
+
+            </div>
+
+            <div class="camera-actions">
+
+                <button class="primary" id="startBtn">
+                    Activar cámara
+                </button>
+
+                <button class="secondary" id="stopBtn" disabled>
+                    Detener cámara
+                </button>
+
+            </div>
+
+        </div>
+
+        <p class="group-label" id="readerHelp">
+            El método seleccionado se conservará durante las dos lecturas del proceso.
+        </p>
+
+    </section>
+
+    <!-- LECTURA MATERIAL POS1 -->
+
+    <section class="card hidden" id="materialSection">
+
+        <h2>2. Leer QR de Material POS1</h2>
+
+        <div class="status warning" id="materialStatus">
+            La lectura del material POS1 es obligatoria.
+        </div>
+
+        <div class="qr-value hidden" id="materialQrPreview"></div>
+
+        <div class="status">
+            Continúa utilizando el método de lectura seleccionado. No necesitas cambiarlo.
+        </div>
+
+    </section>
+
+    <!-- VISTA PREVIA -->
+
+    <section class="card hidden" id="previewSection">
+
+        <h2>3. Confirmar registro</h2>
+
+        <div class="status warning" id="previewStatus">
+            Pendiente de lectura POS1.
+        </div>
+
+        <div class="sheet-preview" id="sheetPreview">
+
+            <div class="description">
+                HOJA VIAJERA
+            </div>
+
+            <div class="number" id="sheetNumberPreview">
+                01
+            </div>
+
+            <div class="description">
+                Cockpit · NAVE 4
+            </div>
+
+        </div>
+
+        <div class="confirm-actions">
+
+            <button class="secondary" id="materialScanBtn">
+                Volver a escanear QR POS1
+            </button>
+
+            <button class="success-btn" id="confirmBtn" disabled>
+                Confirmar registro
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- POOL -->
+
+    <section class="card">
+
+        <div class="pool-header">
+
+            <h2>4. Resumen de hojas registradas</h2>
+
+            <div class="counter" id="availableCounter">
+                0 disponibles
+            </div>
+
+        </div>
+
+        <div class="status" id="poolStatus">
+            Consultando hojas del grupo...
+        </div>
+
+        <div class="pool-list" id="poolList">
+            <div class="empty">
+                Cargando información...
             </div>
         </div>
 
-        <div class="filters-grid">
-            <input id="editCaptureContainer" maxlength="3" placeholder="Contenedor">
-        </div>
+    </section>
 
-        <div class="table-wrap">
-            <table class="ocr-table">
-                <thead>
-                    <tr>
-                        <th>Posición</th>
-                        <th>Secuencia</th>
-                        <th>Número de parte</th>
-                    </tr>
-                </thead>
+</main>
 
-                <tbody id="editCaptureRows"></tbody>
-            </table>
-        </div>
+<footer>
+    DHL Operational Control · Cockpit TRANSFER
+</footer>
 
-        <div class="form-actions">
-            <button class="secondary-btn" onclick="closeEditCaptureModal()">Cancelar</button>
-            <button class="primary-btn" onclick="saveEditCapture()">Guardar</button>
-        </div>
-    </div>
-</div>
-<div class="app-modal" id="ocrModal">
-    <div class="modal-card">
-        <div class="modal-header">
-            <h2>Detalle OCR</h2>
-            <button class="close-btn" onclick="closeOcrModal()">X</button>
-        </div>
-
-        <div id="ocrModalBody"></div>
-    </div>
-</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 <script type="module">
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+    initializeApp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
     getAuth,
-    signOut
-}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
     getFirestore,
-    collection,
-    getDocs,
-    getDoc,
-    query,
     doc,
-    updateDoc,
-    serverTimestamp,
+    collection,
+    getDoc,
     runTransaction,
-    where
-}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    serverTimestamp,
+    addDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+/* =====================================================
+   1. FIREBASE CONFIGURATION
+===================================================== */
 
 const firebaseConfig = {
     apiKey: "AIzaSyC4yHubTO4ZPn2H80I1fG7H6qeR7SavNbM",
@@ -723,1812 +715,2211 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-let reportRows = [];
-let sourceContainers = [];
-let materialsCache = [];
-let warehousesCache = [];
 
-const savedUser =
-    localStorage.getItem("operationalUser");
+/* =====================================================
+   2. CONFIGURACIÓN CODPID
+===================================================== */
 
-if(!savedUser){
-    window.location.href="index.html";
+const CONFIG = {
+
+    minSheet: 1,
+
+    maxSheet: 100,
+
+    collectionUsers: "users",
+
+    collectionGroups: "codpidGroups",
+
+    collectionContainers: "codpidContainers",
+
+    collectionAudit: "codpidAudit",
+
+    materialQrLength: 10,
+
+    groupId: null,
+
+    employeeId: null,
+
+    userName: null,
+
+    userEmail: null,
+
+    userRole: null
+
+};
+
+
+/* =====================================================
+   3. ELEMENTOS HTML
+===================================================== */
+
+const $ = id => document.getElementById(id);
+
+const video = $("video");
+const placeholder = $("placeholder");
+const scanFrame = $("scanFrame");
+
+const cameraStatus = $("cameraStatus");
+
+const startBtn = $("startBtn");
+const stopBtn = $("stopBtn");
+
+const cameraSection = $("cameraSection");
+const cameraPanel = $("cameraPanel");
+const ringPanel = $("ringPanel");
+
+const ringInput = $("ringInput");
+const ringStatus = $("ringStatus");
+const ringTitle = $("ringTitle");
+const ringDescription = $("ringDescription");
+
+const deactivateRingBtn = $("deactivateRingBtn");
+
+const ringMethodBtn = $("ringMethodBtn");
+const cameraMethodBtn = $("cameraMethodBtn");
+
+const materialSection = $("materialSection");
+const materialStatus = $("materialStatus");
+const materialQrPreview = $("materialQrPreview");
+
+const materialScanBtn = $("materialScanBtn");
+
+const previewSection = $("previewSection");
+const sheetPreview = $("sheetPreview");
+const sheetNumberPreview = $("sheetNumberPreview");
+const previewStatus = $("previewStatus");
+
+const confirmBtn = $("confirmBtn");
+
+const poolList = $("poolList");
+const poolStatus = $("poolStatus");
+const availableCounter = $("availableCounter");
+
+const refreshBtn = $("refreshBtn");
+
+
+/* =====================================================
+   4. ESTADO DE LA APLICACIÓN
+===================================================== */
+
+let currentSheet = null;
+
+let stream = null;
+
+let animationId = null;
+
+let scanning = false;
+
+let activeStage = "SHEET";
+
+/*
+   El método elegido se conserva durante
+   todo el registro de la hoja.
+*/
+
+let selectedMethod = "RING";
+
+let registering = false;
+
+let authorized = false;
+
+let poolRefreshInProgress = false;
+
+let ringEnabled = false;
+
+let ringTimer = null;
+
+let ringProcessing = false;
+
+/*
+   OPTIMIZACIÓN FIRESTORE:
+
+   Conservamos en memoria las hojas disponibles
+   para evitar volver a descargar todo el pool
+   después de cada registro exitoso.
+
+   Esta caché solo sirve para mostrar información.
+   La transacción de Firestore sigue siendo
+   la autoridad para aceptar o rechazar registros.
+*/
+
+let availableSheetsCache = [];
+let currentGroupData = null;
+
+const RING_IDLE_TIME = 450;
+
+const canvas = document.createElement("canvas");
+
+const ctx = canvas.getContext(
+    "2d",
+    { willReadFrequently: true }
+);
+
+
+/* =====================================================
+   5. UTILIDADES
+===================================================== */
+
+function setCameraStatus(message, type = "") {
+
+    cameraStatus.textContent = message;
+
+    cameraStatus.className =
+        "status" + (type ? " " + type : "");
 }
 
-const currentUser =
-    JSON.parse(savedUser);
 
-if(
-    currentUser.role!=="admin" &&
-    currentUser.role!=="it"
-){
-    window.location.href="dashboard.html";
+function setPoolStatus(message, type = "") {
+
+    poolStatus.textContent = message;
+
+    poolStatus.className =
+        "status" + (type ? " " + type : "");
 }
 
-document.getElementById("headerUser").innerText =
-    `${currentUser.name || currentUser.employeeId || "Usuario"} · ${currentUser.role}`;
 
-loadSupportCatalogs();
+function setRingStatus(message, type = "") {
 
-async function loadSupportCatalogs(){
+    ringStatus.textContent = message;
 
-    await Promise.all([
-        loadWarehousesForReports(),
-        loadMaterialsForReports()
-    ]);
-
-    cloneReportCatalogsToCaptures();
-
+    ringPanel.classList.toggle(
+        "ring-active",
+        ringEnabled || type === "success"
+    );
 }
 
-async function loadWarehousesForReports(){
 
-    const select =
-        document.getElementById("reportWarehouse");
+function padSheet(number) {
 
-    const snapshot =
-        await getDocs(
-            collection(db,"warehouses")
+    return String(number).padStart(2, "0");
+}
+
+function normalizeAvailableSheetNumbers(value) {
+    if (!Array.isArray(value)) return null;
+    const numbers = value.map(Number);
+    if (numbers.some(number =>
+        !Number.isInteger(number) || number < 1 || number > 100
+    )) return null;
+    return [...new Set(numbers)].sort((a,b) => a-b);
+}
+
+
+
+function escapeHTML(value) {
+
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+
+/* =====================================================
+   6. VALIDACIÓN MATERIAL POS1
+===================================================== */
+
+function validateMaterialPos1QR(rawValue) {
+
+    const value = String(rawValue ?? "").trim();
+
+    if (!/^\d{10}$/.test(value)) {
+
+        throw new Error(
+            "QR POS1 inválido. Debe contener exactamente 10 dígitos numéricos."
         );
-
-    warehousesCache =
-        snapshot.docs.map(docSnap=>({
-            id:docSnap.id,
-            ...docSnap.data()
-        }));
-
-    warehousesCache.forEach(warehouse=>{
-
-        if(warehouse.active===false){
-            return;
-        }
-
-        select.innerHTML += `
-            <option value="${warehouse.id}">
-                ${warehouse.name || warehouse.id}
-            </option>
-        `;
-
-    });
-
-}
-function cloneReportCatalogsToCaptures(){
-
-    const reportWarehouse =
-        document.getElementById("reportWarehouse");
-
-    const captureWarehouse =
-        document.getElementById("captureWarehouse");
-
-    const reportMaterial =
-        document.getElementById("reportMaterial");
-
-    const captureMaterial =
-        document.getElementById("captureMaterial");
-
-    if(reportWarehouse && captureWarehouse){
-        captureWarehouse.innerHTML =
-            reportWarehouse.innerHTML;
     }
 
-    if(reportMaterial && captureMaterial){
-        captureMaterial.innerHTML =
-            reportMaterial.innerHTML;
-    }
-
-}
-async function loadMaterialsForReports(){
-
-    const select =
-        document.getElementById("reportMaterial");
-
-    const snapshot =
-        await getDocs(
-            collection(db,"materials")
-        );
-
-    materialsCache =
-        snapshot.docs.map(docSnap=>({
-            id:docSnap.id,
-            ...docSnap.data()
-        }));
-
-    materialsCache.forEach(material=>{
-
-        if(material.active===false){
-            return;
-        }
-
-        select.innerHTML += `
-            <option value="${material.id}">
-                ${material.name}
-            </option>
-        `;
-
-    });
-
+    return value;
 }
 
-function openTab(tab){
 
-    document.getElementById("capturesPanel").style.display =
-        tab==="captures" ? "block" : "none";
+/* =====================================================
+   7. INTERPRETACIÓN DEL QR DE HOJA
+===================================================== */
 
-    document.getElementById("reportsPanel").style.display =
-        tab==="reports" ? "block" : "none";
+function parseSheetQR(rawValue) {
 
-    document.getElementById("usersPanel").style.display =
-        tab==="users" ? "block" : "none";
+    if (!rawValue) return null;
 
-    document.getElementById("codpidSupportPanel").style.display =
-        tab==="codpidSupport" ? "block" : "none";
+    const value = String(rawValue).trim().toUpperCase();
 
-    document.getElementById("tabCaptures").classList.toggle("active",tab==="captures");
-    document.getElementById("tabReports").classList.toggle("active",tab==="reports");
-    document.getElementById("tabUsers").classList.toggle("active",tab==="users");
-    document.getElementById("tabCodpidSupport").classList.toggle("active",tab==="codpidSupport");
-    if(tab==="codpidSupport") loadCodpidSupportGroups();
+    // Formato: 25
+    if (/^\d{1,3}$/.test(value)) {
 
-    if(tab==="reports") openReportView("general");
+        const n = Number(value);
+
+        return n >= 1 && n <= 100 ? n : null;
+    }
+
+    // Normalizar separadores
+    const normalized = value.replace(/[\]|/\/]+/g, "|");
+
+    const parts = normalized
+        .split("|")
+        .map(part => part.trim())
+        .filter(Boolean);
+
+    // CODPID|HOJA|25
+    if (
+        parts.length === 3 &&
+        parts[0] === "CODPID" &&
+        parts[1] === "HOJA"
+    ) {
+
+        const n = Number(parts[2]);
+
+        return /^\d{1,3}$/.test(parts[2]) && n >= 1 && n <= 100
+            ? n
+            : null;
+    }
+
+    // CODPID|NAVE4|TORRETA|25
+    if (
+        parts.length === 4 &&
+        parts[0] === "CODPID" &&
+        parts[1] === "NAVE4" &&
+        parts[2] === "TORRETA"
+    ) {
+
+        const n = Number(parts[3]);
+
+        return /^\d{1,3}$/.test(parts[3]) && n >= 1 && n <= 100
+            ? n
+            : null;
+    }
+
+    // NAVE4|TORRETA|25
+    if (
+        parts.length === 3 &&
+        parts[0] === "NAVE4" &&
+        parts[1] === "TORRETA"
+    ) {
+
+        const n = Number(parts[2]);
+
+        return /^\d{1,3}$/.test(parts[2]) && n >= 1 && n <= 100
+            ? n
+            : null;
+    }
+
+    return null;
 }
 
-function openReportView(view){
-    const isCodpid = view === "codpid";
-    document.getElementById("reportGeneralView").style.display = isCodpid ? "none" : "block";
-    document.getElementById("reportCodpidView").style.display = isCodpid ? "block" : "none";
-    document.getElementById("reportGeneralTab").classList.toggle("active", !isCodpid);
-    document.getElementById("reportCodpidTab").classList.toggle("active", isCodpid);
-    if(isCodpid && !codpidReportLoaded) loadCodpidReports();
-}
 
-window.openReportView = openReportView;
-window.openTab=openTab;
-let captureRows = [];
+/* =====================================================
+   8. ADMINISTRACIÓN DEL MÉTODO DE LECTURA
+===================================================== */
 
-window.loadCaptures = async function(){
+/*
+   IMPORTANTE:
 
-    const table =
-        document.getElementById("capturesTable");
+   La selección del método también ejecuta
+   su activación.
 
-    table.innerHTML =
-        `<tr><td colspan="11">Cargando capturas...</td></tr>`;
+   No se necesita un botón adicional para
+   activar Ring Scanner.
 
-    const warehouse =
-        document.getElementById("captureWarehouse").value;
+   El método permanece seleccionado al cambiar
+   entre SHEET y MATERIAL.
+*/
 
-    const area =
-        document.getElementById("captureArea").value;
+function selectMethod(method) {
 
-    const material =
-        document.getElementById("captureMaterial").value;
+    if (registering || !authorized) return;
 
-    const dateFrom =
-        document.getElementById("captureDateFrom").value;
+    selectedMethod = method;
 
-    const dateTo =
-        document.getElementById("captureDateTo").value;
-
-    const containerId =
-        document.getElementById("captureContainerId").value.trim();
-
-    const sequence =
-        document.getElementById("captureSequence").value.trim();
-
-    const snapshot =
-        await getDocs(
-            query(collection(db,"containers"))
-        );
-
-    const containers =
-        snapshot.docs
-            .map(docSnap=>({
-                id:docSnap.id,
-                ...docSnap.data()
-            }))
-            .filter(item=>item.active===true);
-
-    const events = [];
-
-    containers.forEach(container=>{
-
-        const sequences =
-            container.sequencesConfirmed ||
-            container.sequences ||
-            [];
-
-        const lastSequence =
-            container.lastSequence ||
-            sequences[sequences.length-1]?.sequence ||
-            "-";
-
-        events.push({
-            eventType:"Creado",
-            area:"ZL",
-            eventAt:container.createdAt || null,
-            userId:container.createdBy || "-",
-            userName:container.createdByName || "",
-            method:getCleanMethod(container),
-            ocrEnabled:hasOcrRows(container),
-            container,
-            sequence:lastSequence
-        });
-
-        if(container.consumedAt){
-
-            events.push({
-                eventType:"Consumido",
-                area:"PU",
-                eventAt:container.consumedAt,
-                userId:container.consumedBy || "-",
-                userName:container.consumedByName || "",
-                method:"-",
-                ocrEnabled:false,
-                container,
-                sequence:lastSequence
-            });
-
-        }
-
-    });
-
-    captureRows =
-        events
-            .filter(row=>{
-
-                const item =
-                    row.container;
-
-                if(warehouse!=="ALL" && item.warehouseId!==warehouse){
-                    return false;
-                }
-
-                if(area!=="ALL" && row.area!==area){
-                    return false;
-                }
-
-                if(material!=="ALL" && item.materialId!==material){
-                    return false;
-                }
-
-                if(containerId && item.containerId!==containerId.padStart(3,"0")){
-                    return false;
-                }
-
-                if(sequence){
-
-                    const sequences =
-                        item.sequencesConfirmed ||
-                        item.sequences ||
-                        [];
-
-                    const found =
-                        sequences.some(seqRow=>
-                            String(seqRow.sequence || "")
-                                .padStart(4,"0") === sequence.padStart(4,"0")
-                        );
-
-                    if(!found){
-                        return false;
-                    }
-
-                }
-
-                const date =
-                    timestampToDate(row.eventAt);
-
-                if(!date){
-                    return false;
-                }
-
-                const dateText =
-                    getLocalDateValue(date);
-
-                if(dateFrom && dateText < dateFrom){
-                    return false;
-                }
-
-                if(dateTo && dateText > dateTo){
-                    return false;
-                }
-
-                return true;
-
-            })
-            .sort((a,b)=>{
-                const dateA =
-                    timestampToDate(a.eventAt)?.getTime() || 0;
-
-                const dateB =
-                    timestampToDate(b.eventAt)?.getTime() || 0;
-
-                return dateB - dateA;
-            });
-
-    renderCaptures();
-
-};
-
-function renderCaptures(){
-
-    const table =
-        document.getElementById("capturesTable");
-
-    if(captureRows.length===0){
-        table.innerHTML =
-            `<tr><td colspan="11">No hay capturas con los filtros seleccionados.</td></tr>`;
-        return;
-    }
-
-    table.innerHTML = "";
-
-    captureRows.forEach((row,index)=>{
-
-        const item =
-            row.container;
-
-        const date =
-            timestampToDate(row.eventAt);
-
-        const deleteButton =
-            currentUser.role==="admin"
-            ? `<button class="eye-btn" onclick="deleteCaptureRow(${index})">🗑</button>`
-            : "";
-
-        table.innerHTML += `
-            <tr>
-                <td>
-                    <span class="badge ${row.eventType==="Creado" ? "ok" : "warning"}">
-                        ${row.eventType}
-                    </span>
-                </td>
-                <td>${date ? date.toLocaleDateString("es-MX") : "-"}</td>
-                <td>${date ? date.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}) : "-"}</td>
-                <td>${item.warehouseName || item.warehouseId || "-"}</td>
-                <td>${row.area}</td>
-                <td>${item.materialName || "-"}</td>
-                <td>${item.containerId || "-"}</td>
-                <td>${String(row.sequence).padStart(4,"0")}</td>
-                <td>${row.userName || row.userId || "-"}</td>
-                <td>${row.method}</td>
-                <td>
-                    <button class="eye-btn" onclick="viewCaptureRow(${index})">👁</button>
-                    <button class="eye-btn" onclick="editCaptureRow(${index})">✏️</button>
-                    ${deleteButton}
-                </td>
-            </tr>
-        `;
-
-    });
-
-}
-let editCaptureIndex = null;
-let deleteCaptureIndex = null;    
-
-window.viewCaptureRow = function(index){
-
-    const row =
-        captureRows[index];
-
-    if(!row){
-        return;
-    }
-
-    const item =
-        row.container;
-
-    const sequences =
-        item.sequencesConfirmed ||
-        item.sequences ||
-        [];
-
-    const date =
-        timestampToDate(row.eventAt);
-
-    const body =
-        document.getElementById("ocrModalBody");
-
-    body.innerHTML = `
-        <div class="modal-grid">
-            <div class="modal-box">
-                <span>Evento</span>
-                <strong>${row.eventType}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Área</span>
-                <strong>${row.area}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Familia</span>
-                <strong>${item.materialName || "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Contenedor</span>
-                <strong>${item.containerId || "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Fecha / Hora</span>
-                <strong>${date ? date.toLocaleString("es-MX") : "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Usuario</span>
-                <strong>${row.userName || row.userId || "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Método</span>
-                <strong>${row.method}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Secuencia</span>
-                <strong>${String(row.sequence).padStart(4,"0")}</strong>
-            </div>
-        </div>
-
-        ${
-            sequences.length > 0
-            ? `
-                <table class="ocr-table">
-                    <thead>
-                        <tr>
-                            <th>Posición</th>
-                            <th>Secuencia</th>
-                            <th>Índice / Parte</th>
-                            <th>Fuente</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${sequences.map(seq=>`
-                            <tr>
-                                <td>${seq.position || "-"}</td>
-                                <td>${seq.sequence || "-"}</td>
-                                <td>${seq.partNumber || "-"}</td>
-                                <td>${seq.source || "-"}</td>
-                            </tr>
-                        `).join("")}
-                    </tbody>
-                </table>
-            `
-            : ""
-        }
-    `;
-
-    document.getElementById("ocrModal").style.display =
-        "flex";
-
-};
-
-window.editCaptureRow = function(index){
-
-    const row =
-        captureRows[index];
-
-    if(!row){
-        return;
-    }
-
-    editCaptureIndex =
-        index;
-
-    const item =
-        row.container;
-
-    const sequences =
-        item.sequencesConfirmed ||
-        item.sequences ||
-        [];
-
-    document.getElementById("editCaptureMaterial").innerText =
-        item.materialName || "-";
-
-    document.getElementById("editCaptureWarehouse").innerText =
-        item.warehouseName || item.warehouseId || "-";
-
-    document.getElementById("editCaptureContainer").value =
-        item.containerId || "";
-
-    const rowsBody =
-        document.getElementById("editCaptureRows");
-
-    rowsBody.innerHTML = "";
-
-    sequences.forEach((seq,rowIndex)=>{
-
-        rowsBody.innerHTML += `
-            <tr>
-                <td>
-                    <input
-                        id="editPos_${rowIndex}"
-                        value="${seq.position || ""}"
-                        inputmode="numeric"
-                    >
-                </td>
-
-                <td>
-                    <input
-                        id="editSeq_${rowIndex}"
-                        value="${seq.sequence || ""}"
-                        maxlength="4"
-                        inputmode="numeric"
-                    >
-                </td>
-
-                <td>
-                    <input
-                        id="editPart_${rowIndex}"
-                        value="${seq.partNumber || ""}"
-                    >
-                </td>
-            </tr>
-        `;
-
-    });
-
-    document.getElementById("editCaptureModal").style.display =
-        "flex";
-
-};
-window.closeEditCaptureModal = function(){
-
-    editCaptureIndex =
-        null;
-
-    document.getElementById("editCaptureModal").style.display =
-        "none";
-
-};
-
-window.saveEditCapture = async function(){
-
-    if(editCaptureIndex===null){
-        return;
-    }
-
-    const row =
-        captureRows[editCaptureIndex];
-
-    if(!row){
-        return;
-    }
-
-    const item =
-        row.container;
-
-    const originalSequences =
-        item.sequencesConfirmed ||
-        item.sequences ||
-        [];
-
-    const newContainerId =
-        document.getElementById("editCaptureContainer")
-            .value
-            .trim()
-            .padStart(3,"0");
-
-    if(!/^\d{3}$/.test(newContainerId)){
-        alert("Contenedor inválido");
-        return;
-    }
-
-    const updatedSequences =
-        originalSequences
-            .map((seq,index)=>{
-
-                const position =
-                    Number(
-                        document.getElementById(`editPos_${index}`).value
-                    );
-
-                const sequence =
-                    String(
-                        document.getElementById(`editSeq_${index}`).value || ""
-                    )
-                    .trim()
-                    .padStart(4,"0");
-
-                const partNumber =
-                    String(
-                        document.getElementById(`editPart_${index}`).value || ""
-                    )
-                    .trim()
-                    .toUpperCase();
-
-                if(
-                    !position ||
-                    position < 1 ||
-                    position > 120 ||
-                    !/^\d{4}$/.test(sequence)
-                ){
-                    return null;
-                }
-
-                return {
-                    position,
-                    sequence,
-                    partNumber,
-                    source:seq.source || "support_edit"
-                };
-
-            })
-            .filter(row=>row)
-            .sort((a,b)=>a.position-b.position);
-
-    if(updatedSequences.length===0){
-        alert("No hay líneas válidas para guardar");
-        return;
-    }
-
-    const first =
-        updatedSequences[0];
-
-    const last =
-        updatedSequences[updatedSequences.length-1];
-
-    await updateDoc(
-        doc(db,"containers",item.id),
-        {
-            containerId:newContainerId,
-            firstSequence:first.sequence,
-            lastSequence:last.sequence,
-            sequenceCount:updatedSequences.length,
-            sequences:updatedSequences,
-            sequencesConfirmed:updatedSequences,
-            updatedAt:serverTimestamp(),
-            updatedBy:currentUser.employeeId || currentUser.email || "support"
-        }
+    ringMethodBtn.classList.toggle(
+        "selected",
+        method === "RING"
     );
 
-    closeEditCaptureModal();
-    await loadCaptures();
-
-};
-
-window.deleteCaptureRow = function(index){
-
-    if(currentUser.role!=="admin"){
-        alert("Solo Admin puede eliminar");
-        return;
-    }
-
-    const row =
-        captureRows[index];
-
-    if(!row){
-        return;
-    }
-
-    deleteCaptureIndex =
-        index;
-
-    const item =
-        row.container;
-
-    document.getElementById("deleteCaptureText").innerHTML =
-        `
-            <strong>¿Confirmas eliminar esta captura?</strong>
-            <br><br>
-            Evento: <b>${row.eventType}</b><br>
-            Familia: <b>${item.materialName || "-"}</b><br>
-            Contenedor: <b>${item.containerId || "-"}</b><br>
-            Secuencia: <b>${String(row.sequence).padStart(4,"0")}</b>
-        `;
-
-    document.getElementById("deleteCaptureModal").style.display =
-        "flex";
-
-};
-
-window.closeDeleteCaptureModal = function(){
-
-    deleteCaptureIndex =
-        null;
-
-    document.getElementById("deleteCaptureModal").style.display =
-        "none";
-
-};
-
-window.confirmDeleteCapture = async function(){
-
-    if(deleteCaptureIndex===null){
-        return;
-    }
-
-    const row =
-        captureRows[deleteCaptureIndex];
-
-    if(!row){
-        return;
-    }
-
-    const item =
-        row.container;
-
-    if(row.eventType==="Consumido"){
-
-        await updateDoc(
-            doc(db,"containers",item.id),
-            {
-                status:"available",
-                consumedAt:null,
-                consumedBy:null,
-                consumedByName:null,
-                updatedAt:serverTimestamp(),
-                updatedBy:currentUser.employeeId || currentUser.email || "support"
-            }
-        );
-
-    }else{
-
-        await updateDoc(
-            doc(db,"containers",item.id),
-            {
-                active:false,
-                updatedAt:serverTimestamp(),
-                updatedBy:currentUser.employeeId || currentUser.email || "support"
-            }
-        );
-
-    }
-
-    closeDeleteCaptureModal();
-    await loadCaptures();
-
-}; 
-window.loadReports = async function(){
-
-    const table =
-        document.getElementById("reportsTable");
-
-    table.innerHTML =
-        `<tr><td colspan="11">Cargando reporte...</td></tr>`;
-
-    const warehouse =
-        document.getElementById("reportWarehouse").value;
-
-    const area =
-        document.getElementById("reportArea").value;
-
-    const material =
-        document.getElementById("reportMaterial").value;
-
-    const dateFrom =
-        document.getElementById("reportDateFrom").value;
-
-    const dateTo =
-        document.getElementById("reportDateTo").value;
-
-    const timeFrom =
-        document.getElementById("reportTimeFrom").value;
-
-    const timeTo =
-        document.getElementById("reportTimeTo").value;
-
-    const containerId =
-        document.getElementById("reportContainerId").value.trim();
-
-    const sequence =
-        document.getElementById("reportSequence").value.trim();
-
-    const snapshot =
-        await getDocs(
-            query(collection(db,"containers"))
-        );
-
-    sourceContainers =
-        snapshot.docs
-            .map(docSnap=>({
-                id:docSnap.id,
-                ...docSnap.data()
-            }))
-            .filter(item=>item.active===true);
-
-    const events = [];
-
-    sourceContainers.forEach(container=>{
-
-        const sequences =
-            container.sequencesConfirmed ||
-            container.sequences ||
-            [];
-
-        const lastSequence =
-            container.lastSequence ||
-            sequences[sequences.length-1]?.sequence ||
-            "-";
-
-        events.push({
-            eventType:"Creado",
-            area:"ZL",
-            eventAt:container.createdAt || null,
-            userId:container.createdBy || "-",
-            userName:container.createdByName || "",
-            method:getCleanMethod(container),
-            ocrEnabled:hasOcrRows(container),
-            container,
-            sequence:lastSequence
-        });
-
-        if(container.consumedAt){
-            events.push({
-                eventType:"Consumido",
-                area:"PU",
-                eventAt:container.consumedAt,
-                userId:container.consumedBy || "-",
-                userName:container.consumedByName || "",
-                method:"-",
-                ocrEnabled:false,
-                container,
-                sequence:lastSequence
-            });
-        }
-
-    });
-
-    reportRows =
-        events
-            .filter(row=>{
-
-                const item =
-                    row.container;
-
-                if(warehouse!=="ALL" && item.warehouseId!==warehouse){
-                    return false;
-                }
-
-                if(area!=="ALL" && row.area!==area){
-                    return false;
-                }
-
-                if(material!=="ALL" && item.materialId!==material){
-                    return false;
-                }
-
-                if(containerId && item.containerId!==containerId.padStart(3,"0")){
-                    return false;
-                }
-
-                if(sequence){
-
-                    const sequences =
-                        item.sequencesConfirmed ||
-                        item.sequences ||
-                        [];
-
-                    const found =
-                        sequences.some(seqRow=>
-                            String(seqRow.sequence || "")
-                                .padStart(4,"0") === sequence.padStart(4,"0")
-                        );
-
-                    if(!found){
-                        return false;
-                    }
-
-                }
-
-                const date =
-                    timestampToDate(row.eventAt);
-
-                if(!date){
-                    return false;
-                }
-
-                const dateText =
-                    getLocalDateValue(date);
-
-                const timeText =
-                    getLocalTimeValue(date);
-
-                if(dateFrom && dateText < dateFrom){
-                    return false;
-                }
-
-                if(dateTo && dateText > dateTo){
-                    return false;
-                }
-
-                if(timeFrom && timeText < timeFrom){
-                    return false;
-                }
-
-                if(timeTo && timeText > timeTo){
-                    return false;
-                }
-
-                return true;
-
-            })
-            .sort((a,b)=>{
-                const dateA =
-                    timestampToDate(a.eventAt)?.getTime() || 0;
-
-                const dateB =
-                    timestampToDate(b.eventAt)?.getTime() || 0;
-
-                return dateB - dateA;
-            });
-
-    renderReports();
-
-};
-
-function renderReports(){
-
-    const table =
-        document.getElementById("reportsTable");
-
-    if(reportRows.length===0){
-        table.innerHTML =
-            `<tr><td colspan="11">No hay información con los filtros seleccionados.</td></tr>`;
-        return;
-    }
-
-    table.innerHTML = "";
-
-    reportRows.forEach((row,index)=>{
-
-        const item =
-            row.container;
-
-        const date =
-            timestampToDate(row.eventAt);
-
-        const ocrCell =
-            row.ocrEnabled
-            ? `<button class="eye-btn" onclick="openOcrModal(${index})">👁 Ver</button>`
-            : "-";
-
-        table.innerHTML += `
-            <tr>
-                <td>
-                    <span class="badge ${row.eventType==="Creado" ? "ok" : "warning"}">
-                        ${row.eventType}
-                    </span>
-                </td>
-                <td>${date ? date.toLocaleDateString("es-MX") : "-"}</td>
-                <td>${date ? date.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}) : "-"}</td>
-                <td>${item.warehouseName || item.warehouseId || "-"}</td>
-                <td>${row.area}</td>
-                <td>${item.materialName || "-"}</td>
-                <td>${item.containerId || "-"}</td>
-                <td>${String(row.sequence).padStart(4,"0")}</td>
-                <td>${row.userName || row.userId || "-"}</td>
-                <td>${row.method}</td>
-                <td>${ocrCell}</td>
-            </tr>
-        `;
-
-    });
-
-}
-
-function getCleanMethod(container){
-
-    const value =
-        String(
-            container.dataQuality ||
-            container.captureMode ||
-            ""
-        ).toLowerCase();
-
-    if(
-        value.includes("manual")
-    ){
-        return "Manual";
-    }
-
-    if(
-        value.includes("vision") ||
-        value.includes("ocr")
-    ){
-        return "OCR";
-    }
-
-    return "-";
-
-}
-
-function hasOcrRows(container){
-
-    const method =
-        getCleanMethod(container);
-
-    const rows =
-        container.sequencesConfirmed ||
-        container.sequences ||
-        [];
-
-    return (
-        method==="OCR" &&
-        rows.length > 0
+    cameraMethodBtn.classList.toggle(
+        "selected",
+        method === "CAMERA"
     );
 
+    if (method === "RING") {
+
+        stopCamera(
+            "Ring Scanner seleccionado."
+        );
+
+        cameraPanel.classList.add("hidden");
+
+        ringPanel.classList.remove("hidden");
+
+        activateRing();
+
+    } else {
+
+        stopRing(true);
+
+        ringPanel.classList.add("hidden");
+
+        cameraPanel.classList.remove("hidden");
+
+        startCamera();
+    }
 }
 
-function timestampToDate(value){
 
-    if(!value){
-        return null;
+ringMethodBtn.addEventListener(
+    "click",
+    () => selectMethod("RING")
+);
+
+
+cameraMethodBtn.addEventListener(
+    "click",
+    () => selectMethod("CAMERA")
+);
+
+
+/* =====================================================
+   9. ACTUALIZAR ETAPA SIN CAMBIAR MÉTODO
+===================================================== */
+
+function setReaderStage(stage) {
+
+    activeStage = stage;
+
+    if (stage === "SHEET") {
+
+        $("readerStepTitle").textContent =
+            "1. Registrar hoja viajera";
+
+        ringTitle.textContent =
+            "◉ Ring Scanner Bluetooth";
+
+        ringDescription.textContent =
+            "Escanea el QR de identificación de la hoja. El lector se activa automáticamente.";
+
+        ringInput.placeholder =
+            "Esperando QR de hoja...";
+
+        $("readerHelp").textContent =
+            "El método seleccionado se conservará durante todo el proceso de registro.";
+
+    } else {
+
+        $("readerStepTitle").textContent =
+            "2. Leer QR de Material POS1";
+
+        ringTitle.textContent =
+            "◉ Ring Scanner Bluetooth";
+
+        ringDescription.textContent =
+            "Escanea el QR de Material POS1. Se validarán exactamente 10 dígitos numéricos.";
+
+        ringInput.placeholder =
+            "Esperando QR Material POS1...";
+
+        $("readerHelp").textContent =
+            "El método de lectura seleccionado continúa activo para el QR POS1.";
     }
 
-    if(value.toDate){
-        return value.toDate();
+    /*
+       No se modifica selectedMethod.
+
+       Se reactiva automáticamente el mismo lector
+       que estaba seleccionado originalmente.
+    */
+
+    if (selectedMethod === "RING") {
+
+        stopCamera();
+
+        ringPanel.classList.remove("hidden");
+
+        cameraPanel.classList.add("hidden");
+
+        activateRing();
+
+    } else {
+
+        stopRing(true);
+
+        ringPanel.classList.add("hidden");
+
+        cameraPanel.classList.remove("hidden");
+
+        startCamera();
+    }
+}
+
+
+/* =====================================================
+   10. PREPARAR HOJA
+===================================================== */
+
+function prepareSheet(number, source) {
+
+    if (!authorized) {
+
+        throw new Error(
+            "El usuario todavía no está autorizado."
+        );
     }
 
-    return new Date(value);
+    if (
+        !Number.isInteger(number) ||
+        number < CONFIG.minSheet ||
+        number > CONFIG.maxSheet
+    ) {
 
+        throw new Error(
+            "Número de hoja inválido."
+        );
+    }
+
+    stopRing(true);
+
+    stopCamera();
+
+    currentSheet = {
+
+        number,
+
+        source,
+
+        originalValue: String(number),
+
+        materialQr: null,
+
+        materialCaptureMode: null
+
+    };
+
+    sheetNumberPreview.textContent =
+        padSheet(number);
+
+    materialSection.classList.remove("hidden");
+
+    previewSection.classList.remove("hidden");
+
+    materialStatus.textContent =
+        "Hoja " + padSheet(number) +
+        " identificada. Ahora escanea el QR del material POS1.";
+
+    materialStatus.className =
+        "status warning";
+
+    materialQrPreview.textContent = "";
+
+    materialQrPreview.classList.add("hidden");
+
+    sheetPreview.style.display = "block";
+
+    previewStatus.textContent =
+        "Pendiente: debes leer el QR del material POS1 para habilitar el registro.";
+
+    previewStatus.className = "status warning";
+
+    confirmBtn.disabled = true;
+
+    /*
+       Se cambia únicamente la etapa.
+
+       El método seleccionado NO se reinicia.
+       El lector vuelve a activarse automáticamente.
+    */
+
+    setReaderStage("MATERIAL");
+
+    materialSection.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
 }
 
-function getLocalDateValue(date){
 
-    const year =
-        date.getFullYear();
+function clearPreview() {
 
-    const month =
-        String(date.getMonth()+1).padStart(2,"0");
+    stopRing(true);
 
-    const day =
-        String(date.getDate()).padStart(2,"0");
+    stopCamera();
 
-    return `${year}-${month}-${day}`;
+    currentSheet = null;
 
+    materialSection.classList.add("hidden");
+
+    materialStatus.textContent =
+        "La lectura del material POS1 es obligatoria.";
+
+    materialStatus.className = "status warning";
+
+    materialQrPreview.textContent = "";
+
+    materialQrPreview.classList.add("hidden");
+
+    previewSection.classList.add("hidden");
+
+    sheetPreview.style.display = "none";
+
+    confirmBtn.disabled = true;
+
+    confirmBtn.textContent =
+        "Confirmar registro";
+
+    setReaderStage("SHEET");
 }
 
-function getLocalTimeValue(date){
 
-    const hour =
-        String(date.getHours()).padStart(2,"0");
+/* =====================================================
+   11. ACEPTAR MATERIAL POS1
+===================================================== */
 
-    const minute =
-        String(date.getMinutes()).padStart(2,"0");
+function acceptMaterialQr(rawValue, captureMode) {
 
-    return `${hour}:${minute}`;
+    if (!currentSheet) {
 
+        throw new Error(
+            "Primero debes identificar una hoja viajera."
+        );
+    }
+
+    if (registering) {
+
+        throw new Error(
+            "Existe un registro en proceso."
+        );
+    }
+
+    const materialQr =
+        validateMaterialPos1QR(rawValue);
+
+    currentSheet.materialQr = materialQr;
+
+    currentSheet.materialCaptureMode = captureMode;
+
+    materialQrPreview.textContent = materialQr;
+
+    materialQrPreview.classList.remove("hidden");
+
+    materialStatus.textContent =
+        "QR POS1 válido: 10 dígitos numéricos. Ya puedes confirmar el registro.";
+
+    materialStatus.className =
+        "status success";
+
+    previewStatus.textContent =
+        "Hoja y QR de Material POS1 identificados y validados. Confirma el registro.";
+
+    previewStatus.className =
+        "status success";
+
+    confirmBtn.disabled = false;
+
+    setCameraStatus(
+        "QR POS1 validado correctamente.",
+        "success"
+    );
+
+    /*
+       Al completar POS1 se detiene el lector.
+       El método seleccionado se conserva para
+       el siguiente registro o una relectura.
+    */
+
+    stopRing(true);
+
+    stopCamera(
+        "QR POS1 validado correctamente."
+    );
+
+    previewSection.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+    return materialQr;
 }
 
-window.openOcrModal = function(index){
 
-    const row =
-        reportRows[index];
+/* =====================================================
+   12. PROCESAR CONTENIDO DE CUALQUIER LECTOR
+===================================================== */
 
-    if(!row){
+function processScannedValue(rawValue, captureMode) {
+
+    if (activeStage === "SHEET") {
+
+        const sheetNumber =
+            parseSheetQR(rawValue);
+
+        if (sheetNumber === null) {
+
+            throw new Error(
+                "QR de hoja inválido. Verifica que corresponda a una hoja del 01 al 100."
+            );
+        }
+
+        prepareSheet(
+            sheetNumber,
+            captureMode
+        );
+
+        setCameraStatus(
+            "Hoja " + padSheet(sheetNumber) +
+            " identificada correctamente.",
+            "success"
+        );
+
         return;
     }
 
-    const item =
-        row.container;
+    if (activeStage === "MATERIAL") {
 
-    const sequences =
-        item.sequencesConfirmed ||
-        item.sequences ||
-        [];
+        acceptMaterialQr(
+            rawValue,
+            captureMode
+        );
 
-    const date =
-        timestampToDate(row.eventAt);
-
-    const first =
-        sequences[0] || {};
-
-    const last =
-        sequences[sequences.length-1] || {};
-
-    const body =
-        document.getElementById("ocrModalBody");
-
-    body.innerHTML = `
-        <div class="modal-grid">
-            <div class="modal-box">
-                <span>Familia</span>
-                <strong>${item.materialName || "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Contenedor</span>
-                <strong>${item.containerId || "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Fecha / Hora</span>
-                <strong>${date ? date.toLocaleString("es-MX") : "-"}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Método</span>
-                <strong>${row.method}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Filas OCR</span>
-                <strong>${sequences.length}</strong>
-            </div>
-
-            <div class="modal-box">
-                <span>Primera / Última</span>
-                <strong>${first.sequence || "-"} → ${last.sequence || "-"}</strong>
-            </div>
-        </div>
-
-        <table class="ocr-table">
-            <thead>
-                <tr>
-                    <th>Posición</th>
-                    <th>Secuencia</th>
-                    <th>Índice / Parte</th>
-                    <th>Fuente</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                ${sequences.map(seq=>`
-                    <tr>
-                        <td>${seq.position || "-"}</td>
-                        <td>${seq.sequence || "-"}</td>
-                        <td>${seq.partNumber || "-"}</td>
-                        <td>${seq.source || "-"}</td>
-                    </tr>
-                `).join("")}
-            </tbody>
-        </table>
-    `;
-
-    document.getElementById("ocrModal").style.display =
-        "flex";
-
-};
-
-window.closeOcrModal = function(){
-
-    document.getElementById("ocrModal").style.display =
-        "none";
-
-};
-
-// =====================================================
-// CONTINGENCIA CODPID - ADMIN / IT
-// Ajustes y acciones transaccionales con auditoría.
-// =====================================================
-let codpidSupportGroups = [];
-let codpidSupportContainers = [];
-let codpidSupportAudit = [];
-let codpidSupportLoaded = false;
-let codpidSupportBusy = false;
-
-function supportSheet(value){
-    const n=Number(value);
-    return Number.isInteger(n)&&n>=1&&n<=100?n:null;
-}
-function supportPad(value){return String(value).padStart(2,"0");}
-function supportUserId(){return String(currentUser.employeeId||currentUser.email||currentUser.uid||"support");}
-function supportUserName(){return String(currentUser.name||currentUser.employeeId||currentUser.email||"Soporte");}
-function supportEsc(value){return codpidEscape(value);}
-function supportCircularSkipped(from,to){
-    // Avance hacia adelante en un ciclo 01–100. El destino NO se omite.
-    const skipped=[]; let cursor=from;
-    while(cursor!==to && skipped.length<100){skipped.push(cursor);cursor=cursor===100?1:cursor+1;}
-    return skipped;
-}
-function supportGroupName(id){return codpidSupportGroups.find(g=>g.id===id)?.name||id||"-";}
-
-window.loadCodpidSupportGroups=async function(){
-    const select=document.getElementById("codpidSupportGroup");
-    select.innerHTML='<option value="">Cargando grupos...</option>';
-    try{
-        const snap=await getDocs(collection(db,"codpidGroups"));
-        codpidSupportGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
-        select.innerHTML='<option value="">Selecciona grupo</option>';
-        codpidSupportGroups.forEach(g=>{const o=document.createElement("option");o.value=g.id;o.textContent=g.name||g.id;select.appendChild(o);});
-        select.onchange=()=>refreshCodpidSupport();
-        codpidSupportLoaded=true;
-        if(codpidSupportGroups.length===0){document.getElementById("codpidSupportStatus").textContent="No se encontraron grupos CodPid.";return;}
-        await refreshCodpidSupport();
-    }catch(error){
-        console.error("Error cargando grupos para soporte CodPid",error);
-        select.innerHTML='<option value="">No se pudieron cargar los grupos</option>';
-        document.getElementById("codpidSupportStatus").textContent="Error al consultar codpidGroups: "+error.message;
+        return;
     }
-};
+}
 
-window.refreshCodpidSupport=async function(){
-    const groupId=document.getElementById("codpidSupportGroup").value;
-    const currentBox=document.getElementById("codpidSupportCurrent");
-    const table=document.getElementById("codpidSupportOmittedTable");
-    const status=document.getElementById("codpidSupportStatus");
-    if(!groupId){currentBox.textContent="—";table.innerHTML='<tr><td colspan="6">Selecciona un grupo.</td></tr>';status.textContent="Selecciona un grupo para consultar su secuencia.";return;}
-    table.innerHTML='<tr><td colspan="6">Actualizando datos del grupo...</td></tr>';status.textContent="Consultando grupo, hojas y auditoría...";
-    try{
-        const [groupSnap,containerSnap,auditSnap]=await Promise.all([
-            getDoc(doc(db,"codpidGroups",groupId)),
-            getDocs(query(collection(db,"codpidContainers"),where("groupId","==",groupId))),
-            getDocs(query(collection(db,"codpidAudit"),where("groupId","==",groupId)))
-        ]);
-        const group=groupSnap.exists()?groupSnap.data():null;
-        codpidSupportContainers=containerSnap.docs.map(d=>({id:d.id,...d.data()}));
-        codpidSupportAudit=auditSnap.docs.map(d=>({id:d.id,...d.data(),action:String(d.data().action||d.data().eventType||d.data().type||"").toUpperCase()}));
-        if(!group){currentBox.textContent="Grupo no encontrado";table.innerHTML='<tr><td colspan="6">No se encontró el grupo seleccionado.</td></tr>';status.textContent="No se encontró el documento de grupo.";return;}
-        const expected=supportSheet(group.nextExpectedSheet);
-        currentBox.textContent=expected?supportPad(expected):"Valor inválido: "+String(group.nextExpectedSheet);
-        document.getElementById("codpidSupportTarget").value=expected||"";
-        // Candidatos omitidos se determinan a partir de eventos de ajuste guardados y
-        // documentos que siguen disponibles. No se cambia el status operational por "omitted".
-        const omitted=codpidSupportContainers.filter(c=>c.supportOmitted===true&&c.status==="available").sort((a,b)=>Number(a.sheetNumber)-Number(b.sheetNumber));
-        if(!omitted.length){table.innerHTML='<tr><td colspan="6">No hay hojas omitidas registradas que sigan disponibles en este grupo.</td></tr>';}
-        else{table.innerHTML=omitted.map(c=>`<tr><td>${supportEsc(supportGroupName(groupId))}</td><td>${supportPad(c.sheetNumber)}</td><td>${supportEsc(c.id)}</td><td>${supportEsc(c.materialQr||c.zlQr||"-")}</td><td><span class="badge warning">Disponible / omitida</span></td><td><button class="secondary-btn codpid-sheet-action" data-container-id="${supportEsc(c.id)}" data-action="retire">Retirar</button><button class="secondary-btn codpid-sheet-action" data-container-id="${supportEsc(c.id)}" data-action="cancel">Cancelar</button></td></tr>`).join("");}
-        const summaryLabel=Array.isArray(group.availableSheetNumbers)
-            ? `Resumen operativo: ${group.availableSheetNumbers.length} disponibles.`
-            : "Resumen operativo sin inicializar.";
-        status.textContent=`Grupo ${supportGroupName(groupId)} · ${codpidSupportContainers.length} hojas registradas · ${summaryLabel} ${omitted.length} omitidas disponibles.`;
-    }catch(error){
-        console.error("Error consultando contingencia CodPid",error);
-        table.innerHTML=`<tr><td colspan="6">Error de consulta: ${supportEsc(error.message)}</td></tr>`;status.textContent="No fue posible consultar la información. Verifica permisos de Firestore.";
+
+/* =====================================================
+   13. RING SCANNER BLUETOOTH HID
+===================================================== */
+
+function stopRing(clearInput = false) {
+
+    ringEnabled = false;
+
+    clearTimeout(ringTimer);
+
+    ringTimer = null;
+
+    ringProcessing = false;
+
+    if (clearInput) {
+
+        ringInput.value = "";
     }
-};
 
-document.getElementById("codpidSupportOmittedTable").addEventListener("click",event=>{
-    const button=event.target.closest(".codpid-sheet-action");
-    if(!button)return;
-    window.supportSheetAction(button.dataset.containerId,button.dataset.action);
+    deactivateRingBtn.disabled = true;
+
+    ringPanel.classList.remove("ring-active");
+
+    setRingStatus(
+        "Ring detenido. Selecciona Ring Scanner para reactivarlo."
+    );
+}
+
+
+function activateRing() {
+
+    if (!authorized) {
+
+        setRingStatus(
+            "Usuario no autorizado."
+        );
+
+        return;
+    }
+
+    if (registering) return;
+
+    if (ringEnabled) {
+
+        ringInput.focus();
+
+        return;
+    }
+
+    if (
+        activeStage === "MATERIAL" &&
+        (!currentSheet || currentSheet.materialQr)
+    ) {
+
+        setRingStatus(
+            "No hay una lectura POS1 pendiente."
+        );
+
+        return;
+    }
+
+    if (
+        activeStage === "SHEET" &&
+        currentSheet
+    ) {
+
+        setRingStatus(
+            "Termina o limpia la hoja actual antes de iniciar otra."
+        );
+
+        return;
+    }
+
+    stopCamera();
+
+    clearTimeout(ringTimer);
+
+    ringInput.value = "";
+
+    ringEnabled = true;
+
+    ringProcessing = false;
+
+    deactivateRingBtn.disabled = false;
+
+    ringPanel.classList.add("ring-active");
+
+    setRingStatus(
+        activeStage === "SHEET"
+            ? "Ring activo. Escanea el QR de la hoja viajera."
+            : "Ring activo. Escanea el QR de Material POS1.",
+        "success"
+    );
+
+    ringInput.focus();
+}
+
+
+function processRingScan() {
+
+    if (!ringEnabled || ringProcessing) return;
+
+    const rawValue =
+        String(ringInput.value || "").trim();
+
+    if (!rawValue) return;
+
+    ringProcessing = true;
+
+    clearTimeout(ringTimer);
+
+    try {
+
+        processScannedValue(
+            rawValue,
+            "ZEBRA_HID"
+        );
+
+        /*
+           No detener aquí el Ring.
+
+           La función que procesa el QR decide
+           qué hacer con el lector:
+
+           - Hoja identificada:
+             reactiva automáticamente Ring para POS1.
+
+           - POS1 validado:
+             detiene Ring para confirmar.
+        */
+
+    } catch (error) {
+
+        console.error(
+            "Lectura Ring rechazada:",
+            error
+        );
+
+        setRingStatus(
+            error.message + " Intenta nuevamente.",
+            "error"
+        );
+
+        if (activeStage === "MATERIAL" && currentSheet) {
+
+            registerRejectedAttempt(
+                currentSheet.number,
+                "ZEBRA HID: " + error.message,
+                rawValue,
+                "ZEBRA_HID"
+            ).catch(err => {
+
+                console.error(
+                    "Error guardando rechazo Zebra:",
+                    err
+                );
+
+            });
+
+            materialStatus.textContent =
+                error.message;
+
+            materialStatus.className =
+                "status error";
+        }
+
+        ringInput.value = "";
+
+        ringProcessing = false;
+
+        setTimeout(() => {
+
+            if (ringEnabled) {
+
+                ringInput.focus();
+            }
+
+        }, 100);
+    }
+}
+
+
+ringInput.addEventListener("input", () => {
+
+    if (!ringEnabled || ringProcessing) return;
+
+    clearTimeout(ringTimer);
+
+    if (!ringInput.value) return;
+
+    setRingStatus(
+        "Recibiendo lectura del Ring Scanner..."
+    );
+
+    /*
+       El Ring Scanner no envía Enter.
+
+       Se detecta el final de la lectura
+       después de 450 ms sin caracteres.
+    */
+
+    ringTimer = setTimeout(() => {
+
+        processRingScan();
+
+    }, RING_IDLE_TIME);
+
 });
 
-window.syncCodpidAvailableSummary=async function(){
-    if(codpidSupportBusy)return;
-    const groupId=document.getElementById("codpidSupportGroup").value;
-    if(!groupId){alert("Selecciona un grupo CodPid.");return;}
-    const confirmed=confirm(
-        "SINCRONIZAR RESUMEN OPERATIVO\n\n"+
-        "Antes de continuar, confirma que ZL y PU de este grupo están cerrados y que no hay operaciones en curso.\n\n"+
-        "Se recalculará availableSheetNumbers usando los documentos actuales de codpidContainers. Esta acción es necesaria una sola vez para inicializar el nuevo resumen.\n\n¿Deseas continuar?"
-    );
-    if(!confirmed)return;
-    codpidSupportBusy=true;
-    try{
-        // Esta consulta completa ocurre exclusivamente en Soporte y solo durante
-        // la inicialización o conciliación administrativa del resumen.
-        const containersSnapshot=await getDocs(query(
-            collection(db,"codpidContainers"),
-            where("groupId","==",groupId)
-        ));
-        codpidSupportContainers=containersSnapshot.docs.map(d=>({id:d.id,...d.data()}));
-        const validNumbers=[...new Set(
-            codpidSupportContainers
-                .filter(c=>
-                    c.groupId===groupId &&
-                    c.status==="available" &&
-                    c.supportOmitted!==true &&
-                    Number.isInteger(Number(c.sheetNumber)) &&
-                    Number(c.sheetNumber)>=1 &&
-                    Number(c.sheetNumber)<=100
-                )
-                .map(c=>Number(c.sheetNumber))
-        )].sort((a,b)=>a-b);
 
-        const groupRef=doc(db,"codpidGroups",groupId);
-        const auditRef=doc(collection(db,"codpidAudit"));
-        await runTransaction(db,async tx=>{
-            const groupSnap=await tx.get(groupRef);
-            if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
-            if(groupSnap.data().active!==true)throw new Error("El grupo está inactivo.");
-            tx.update(groupRef,{
-                availableSheetNumbers:validNumbers,
-                availableSheetNumbersUpdatedAt:serverTimestamp(),
-                availableSheetNumbersUpdatedBy:supportUserId(),
-                updatedAt:serverTimestamp()
-            });
-            tx.set(auditRef,{
-                action:"SUPPORT_SUMMARY_SYNC",
-                eventType:"SUPPORT_SUMMARY_SYNC",
-                result:"SUCCESS",
-                groupId,
-                availableSheetNumbers:validNumbers,
-                availableCount:validNumbers.length,
-                details:`Resumen operativo sincronizado. Hojas disponibles: ${validNumbers.map(supportPad).join(", ")||"ninguna"}.`,
-                reason:"Inicialización o conciliación del resumen operativo CodPid.",
-                userId:supportUserId(),
-                userName:supportUserName(),
-                userRole:currentUser.role,
-                timestamp:serverTimestamp(),
-                createdAt:serverTimestamp()
-            });
-        });
-        alert(`Resumen sincronizado correctamente. Hojas disponibles: ${validNumbers.length}.\n\n${validNumbers.map(supportPad).join(", ")||"No hay hojas disponibles."}`);
-        await window.refreshCodpidSupport();
-        codpidReportLoaded=false;
-    }catch(error){
-        console.error("Error sincronizando resumen operativo CodPid",error);
-        alert("No fue posible sincronizar el resumen: "+error.message);
-    }finally{codpidSupportBusy=false;}
-};
+deactivateRingBtn.addEventListener(
+    "click",
+    () => stopRing(true)
+);
 
-window.adjustCodpidExpectedSequence=async function(){
-    if(codpidSupportBusy)return;
-    const groupId=document.getElementById("codpidSupportGroup").value;
-    const target=supportSheet(document.getElementById("codpidSupportTarget").value);
-    const reason=document.getElementById("codpidSupportReason").value.trim();
-    if(!groupId){alert("Selecciona un grupo CodPid.");return;}
-    if(!target){alert("La nueva secuencia debe ser un número entre 01 y 100.");return;}
-    if(!reason){alert("El motivo del ajuste es obligatorio.");return;}
-    const groupRef=doc(db,"codpidGroups",groupId);
-    const auditRef=doc(collection(db,"codpidAudit"));
-    // Firestore Web SDK no permite tx.get(query). Primero obtenemos
-    // las referencias del grupo y luego leemos cada documento dentro
-    // de la transacción para validar su estado actual antes de escribir.
-    const containersQuery=query(
-        collection(db,"codpidContainers"),
-        where("groupId","==",groupId)
-    );
-    const containersSnapshot=await getDocs(containersQuery);
-    const candidateRefs=containersSnapshot.docs.map(d=>d.ref);
-    const currentShown=supportSheet(document.getElementById("codpidSupportCurrent").textContent.trim());
-    const previewSkipped=currentShown&&currentShown!==target?supportCircularSkipped(currentShown,target):[];
-    if(currentShown===target){alert("El destino es igual a la secuencia esperada actual.");return;}
-    const confirmText=`CONFIRMAR AJUSTE CODPID\n\nGrupo: ${supportGroupName(groupId)}\nSecuencia actual: ${currentShown?supportPad(currentShown):"No disponible"}\nNueva secuencia: ${supportPad(target)}\n\nSe omitirán en el flujo: ${previewSkipped.map(supportPad).join(", ")||"(no calculado)"}.\n\nLas hojas registradas disponibles en ese rango se identificarán como omitidas para esta herramienta.\n\nMotivo: ${reason}\n\n¿Deseas aplicar el ajuste?`;
-    if(!confirm(confirmText))return;
-    codpidSupportBusy=true;
-    try{
-        let adjustment=null;
-        await runTransaction(db,async tx=>{
-            const groupSnap=await tx.get(groupRef);
-            if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
-            const groupData=groupSnap.data();
-            const oldExpected=supportSheet(groupData.nextExpectedSheet);
-            if(!oldExpected)throw new Error("La secuencia esperada actual del grupo es inválida.");
-            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
-            if(oldExpected===target)throw new Error("La secuencia destino es igual a la secuencia actual; no se realizó ningún cambio.");
-            const skipped=supportCircularSkipped(oldExpected,target);
-            const freshSnapshots=[];
-            // Leer documentos individuales: Transaction.get acepta DocumentReference,
-            // no Query. Todas las lecturas se completan antes de cualquier escritura.
-            for(const ref of candidateRefs){
-                const freshSnap=await tx.get(ref);
-                if(freshSnap.exists()) freshSnapshots.push(freshSnap);
-            }
-            const eligible=freshSnapshots.filter(s=>{
-                const data=s.data();
-                return data.groupId===groupId && data.status==="available" && skipped.includes(Number(data.sheetNumber));
-            });
-            const skippedContainerIds=eligible.map(d=>d.id);
-            const skippedRegisteredSheets=eligible.map(d=>Number(d.data().sheetNumber));
-            const audit={
-                action:"SUPPORT_SEQUENCE_ADJUST",eventType:"SUPPORT_SEQUENCE_ADJUST",result:"SUCCESS",
-                groupId,fromExpectedSheet:oldExpected,toExpectedSheet:target,
-                sheetNumber:target,skippedSheetNumbers:skipped,skippedRegisteredSheets,skippedContainerIds,
-                reason,details:`Secuencia esperada ajustada de ${supportPad(oldExpected)} a ${supportPad(target)}. Hojas omitidas en el avance: ${skipped.map(supportPad).join(", ")||"ninguna"}. Hojas registradas disponibles identificadas: ${skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Motivo: ${reason}`,
-                userId:supportUserId(),userName:supportUserName(),userRole:currentUser.role,
-                timestamp:serverTimestamp(),createdAt:serverTimestamp()
-            };
-            eligible.forEach(d=>tx.update(doc(db,"codpidContainers",d.id),{supportOmitted:true,supportOmittedAdjustmentId:auditRef.id,supportOmittedAt:serverTimestamp(),supportOmittedBy:supportUserId()}));
-            const skippedSet=new Set(skippedRegisteredSheets);
-            const updatedAvailableSheetNumbers=groupData.availableSheetNumbers
-                .map(Number)
-                .filter(number=>!skippedSet.has(number));
-            tx.update(groupRef,{
-                nextExpectedSheet:target,
-                availableSheetNumbers:updatedAvailableSheetNumbers,
-                updatedAt:serverTimestamp(),
-                updatedBy:supportUserId(),
-                supportLastAdjustmentReason:reason
-            });
-            tx.set(auditRef,audit);
-            adjustment={oldExpected,target,skipped,skippedRegisteredSheets};
-        });
-        document.getElementById("codpidSupportReason").value="";
-        alert(`Ajuste realizado. Secuencia esperada: ${supportPad(adjustment.oldExpected)} → ${supportPad(adjustment.target)}. Hojas registradas disponibles omitidas: ${adjustment.skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.`);
-        await refreshCodpidSupport();
-        codpidReportLoaded=false;
-    }catch(error){
-        console.error("Error ajustando secuencia CodPid",error);
-        alert("No se realizó el ajuste: "+error.message);
-    }finally{codpidSupportBusy=false;}
-};
 
-window.supportSheetAction=async function(containerId,action){
-    if(codpidSupportBusy)return;
-    const sheet=codpidSupportContainers.find(c=>c.id===containerId);
-    if(!sheet||sheet.status!=="available"){alert("Esta hoja no está disponible para la acción. Actualiza la consulta.");return;}
-    if(!["retire","cancel"].includes(action)){return;}
-    const actionName=action==="retire"?"RETIRAR":"CANCELAR";
-    const reason=prompt(`Confirmar ${actionName} de la hoja ${supportPad(sheet.sheetNumber)}.
+/* =====================================================
+   14. CÁMARA
+===================================================== */
 
-Escribe el motivo obligatorio de la acción:`);
-    if(reason===null)return;
-    const trimmed=reason.trim();
-    if(!trimmed){alert("El motivo es obligatorio. No se realizó ningún cambio.");return;}
-    const groupId=sheet.groupId;
-    const containerRef=doc(db,"codpidContainers",containerId);
-    const auditRef=doc(collection(db,"codpidAudit"));
-    const newStatus=action==="retire"?"retired":"cancelled";
-    const auditAction=action==="retire"?"SUPPORT_RETIRE":"SUPPORT_CANCEL";
-    codpidSupportBusy=true;
-    try{
-        await runTransaction(db,async tx=>{
-            const containerSnap=await tx.get(containerRef);
-            const groupRef=doc(db,"codpidGroups",groupId);
-            const groupSnap=await tx.get(groupRef);
-            if(!containerSnap.exists())throw new Error("El documento de hoja no existe.");
-            if(!groupSnap.exists())throw new Error("El grupo de la hoja no existe.");
-            const data=containerSnap.data();
-            const groupData=groupSnap.data();
-            if(data.status!=="available")throw new Error(`La hoja cambió de estado (${data.status||"sin estado"}); solo se permiten hojas disponibles.`);
-            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
-            const updatedAvailableSheetNumbers=groupData.availableSheetNumbers.map(Number).filter(number=>number!==Number(data.sheetNumber));
-            tx.update(containerRef,{status:newStatus,supportOmitted:false,supportAction:action,supportActionReason:trimmed,supportActionAt:serverTimestamp(),supportActionBy:supportUserId(),updatedAt:serverTimestamp(),updatedBy:supportUserId()});
-            tx.update(groupRef,{availableSheetNumbers:updatedAvailableSheetNumbers,updatedAt:serverTimestamp()});
-            tx.set(auditRef,{action:auditAction,eventType:auditAction,result:"SUCCESS",groupId,sheetNumber:Number(data.sheetNumber),containerId,materialQr:data.materialQr||data.zlQr||null,reason:trimmed,details:`Hoja ${supportPad(data.sheetNumber)} ${action==="retire"?"retirada":"cancelada"} por soporte. Motivo: ${trimmed}`,userId:supportUserId(),userName:supportUserName(),userRole:currentUser.role,timestamp:serverTimestamp(),createdAt:serverTimestamp()});
-        });
-        alert(`Hoja ${supportPad(sheet.sheetNumber)} ${action==="retire"?"retirada":"cancelada"} correctamente. El registro se conserva para auditoría.`);
-        await refreshCodpidSupport();
-        codpidReportLoaded=false;
-    }catch(error){
-        console.error("Error aplicando acción de soporte a hoja CodPid",error);
-        alert("No se realizó la acción: "+error.message);
-    }finally{codpidSupportBusy=false;}
-};
+function stopCamera(message = "Cámara detenida.") {
 
-// =====================================================
-// REPORTES CODPID (solo lectura)
-// =====================================================
-let codpidAuditRows = [];
-let codpidContainerRows = [];
-let codpidGroupRows = [];
-let codpidReportLoaded = false;
+    scanning = false;
 
-function codpidDate(value){
-    if(!value) return null;
-    if(typeof value.toDate === "function") return value.toDate();
-    if(value instanceof Date) return value;
-    if(typeof value.seconds === "number") return new Date(value.seconds * 1000);
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
+    if (animationId) {
 
-function codpidEscape(value){
-    return String(value ?? "-").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
-}
+        cancelAnimationFrame(animationId);
 
-function codpidActionLabel(action){
-    const labels = {
-        REGISTER:"Registro",
-        REUSE:"Reutilización",
-        CONSUME:"Consumo",
-        POSITION_VERIFY:"Validación de posición",
-        MATERIAL_QR_VERIFY:"Validación de QR de material",
-        SUPPORT_SEQUENCE_ADJUST:"Ajuste de secuencia (Soporte)",
-        SUPPORT_RETIRE:"Retiro de hoja (Soporte)",
-        SUPPORT_CANCEL:"Cancelación de hoja (Soporte)",
-        SUPPORT_SUMMARY_SYNC:"Sincronización de resumen operativo"
-    };
-    return labels[action] || action || "Movimiento";
-}
-
-function codpidDetails(row){
-
-    if(
-        String(row.action || "").toUpperCase() === "MATERIAL_QR_VERIFY" &&
-        String(row.result || "").toUpperCase() === "REJECTED" &&
-        row.materialQrScanned
-    ){
-        const position = row.materialPosition || "material";
-
-        return `QR de material ${position} incorrecto. El valor escaneado "${row.materialQrScanned}" no coincide con el registro de ZL.`;
+        animationId = null;
     }
 
-    return row.details || row.reason || (row.action==="SUPPORT_SEQUENCE_ADJUST" ? `Secuencia ${row.fromExpectedSheet!=null?String(row.fromExpectedSheet).padStart(2,"0"):"-"} → ${row.toExpectedSheet!=null?String(row.toExpectedSheet).padStart(2,"0"):"-"}. Hojas omitidas: ${(row.skippedRegisteredSheets||[]).map(n=>String(n).padStart(2,"0")).join(", ")}` : "-");
-}
+    if (stream) {
 
-function codpidFindContainer(row){
-    // Relaciona el evento con su hoja dentro del grupo, sin modificar Firestore.
-    return codpidContainerRows.find(container =>
-        container.groupId === row.groupId &&
-        Number(container.sheetNumber) === Number(row.sheetNumber)
-    ) || null;
-}
-
-function populateCodpidGroups(){
-    const select = document.getElementById("codpidGroupFilter");
-    const selected = select.value || "ALL";
-    select.innerHTML = '<option value="ALL">Todos los grupos</option>';
-    codpidGroupRows.forEach(group=>{
-        const option = document.createElement("option");
-        option.value = group.id;
-        option.textContent = group.name || group.id;
-        select.appendChild(option);
-    });
-    if([...select.options].some(option=>option.value===selected)) select.value=selected;
-}
-
-window.loadCodpidReports = async function(){
-    const table = document.getElementById("codpidReportsTable");
-    const status = document.getElementById("codpidReportStatus");
-    table.innerHTML = '<tr><td colspan="12">Consultando auditoría CodPid...</td></tr>';
-    status.textContent = "Consultando auditoría CodPid...";
-
-    try{
-        // La auditoría es la fuente principal. Su lectura no debe depender
-        // de que las colecciones auxiliares estén disponibles.
-        const auditSnap = await getDocs(collection(db,"codpidAudit"));
-        codpidAuditRows = auditSnap.docs.map(d=>{
-            const data = d.data() || {};
-            return {
-                id:d.id,
-                ...data,
-                action:String(data.action || data.eventType || data.type || "").trim().toUpperCase(),
-                result:String(data.result || "").trim().toUpperCase()
-            };
+        stream.getTracks().forEach(track => {
+            track.stop();
         });
-        codpidReportLoaded = true;
 
-        // Contenedores y grupos solo enriquecen el reporte. Si alguna lectura
-        // auxiliar falla, los eventos de codpidAudit se siguen mostrando.
-        const [containersResult, groupsResult] = await Promise.allSettled([
-            getDocs(collection(db,"codpidContainers")),
-            getDocs(collection(db,"codpidGroups"))
-        ]);
-
-        let auxiliaryWarnings = [];
-        if(containersResult.status === "fulfilled"){
-            codpidContainerRows = containersResult.value.docs.map(d=>({id:d.id,...d.data()}));
-        }else{
-            codpidContainerRows = [];
-            auxiliaryWarnings.push("No se pudo consultar codpidContainers; los datos QR ZL/estado actual pueden aparecer vacíos.");
-            console.warn("No fue posible consultar codpidContainers:",containersResult.reason);
-        }
-
-        if(groupsResult.status === "fulfilled"){
-            codpidGroupRows = groupsResult.value.docs.map(d=>({id:d.id,...d.data()}));
-        }else{
-            codpidGroupRows = [];
-            auxiliaryWarnings.push("No se pudo consultar codpidGroups; se mostrará el ID del grupo.");
-            console.warn("No fue posible consultar codpidGroups:",groupsResult.reason);
-        }
-
-        populateCodpidGroups();
-
-        const group = document.getElementById("codpidGroupFilter").value;
-        const action = document.getElementById("codpidActionFilter").value;
-        const result = document.getElementById("codpidResultFilter").value;
-        const from = document.getElementById("codpidDateFrom").value;
-        const to = document.getElementById("codpidDateTo").value;
-        const user = document.getElementById("codpidUserFilter").value.trim().toLowerCase();
-        const sheet = document.getElementById("codpidSheetFilter").value.trim();
-
-        const filtered = codpidAuditRows.filter(row=>{
-            if(group!=="ALL" && row.groupId!==group) return false;
-            if(action!=="ALL" && row.action!==action) return false;
-            if(result!=="ALL" && row.result!==result) return false;
-            if(user && !String(row.userId||"").toLowerCase().includes(user) && !String(row.userName||"").toLowerCase().includes(user)) return false;
-            if(sheet && Number(row.sheetNumber)!==Number(sheet)) return false;
-            const date = codpidDate(row.timestamp || row.createdAt);
-            if(from && (!date || getLocalDateValue(date)<from)) return false;
-            if(to && (!date || getLocalDateValue(date)>to)) return false;
-            return true;
-        }).sort((a,b)=>(codpidDate(b.timestamp || b.createdAt)?.getTime()||0)-(codpidDate(a.timestamp || a.createdAt)?.getTime()||0));
-
-        const groupName = id => codpidGroupRows.find(g=>g.id===id)?.name || id || "-";
-        const scopedAudit = codpidAuditRows.filter(r=>group==="ALL" || r.groupId===group);
-        const successful = scopedAudit.filter(r=>r.result==="SUCCESS");
-        const registered = successful.filter(r=>r.action==="REGISTER" || r.action==="REUSE").length;
-        const consumed = successful.filter(r=>r.action==="CONSUME").length;
-        const available = codpidContainerRows.filter(r=>r.status==="available" && (group==="ALL" || r.groupId===group)).length;
-        const rejected = scopedAudit.filter(r=>r.result==="REJECTED").length;
-        document.getElementById("codpidKpiRegistered").textContent = registered;
-        document.getElementById("codpidKpiConsumed").textContent = consumed;
-        document.getElementById("codpidKpiAvailable").textContent = containersResult.status === "fulfilled" ? available : "—";
-        document.getElementById("codpidKpiRejected").textContent = rejected;
-
-        if(!filtered.length){
-            table.innerHTML='<tr><td colspan="12">No hay movimientos CodPid con los filtros seleccionados.</td></tr>';
-        }else{
-            table.innerHTML = filtered.map(row=>{
-                const date=codpidDate(row.timestamp || row.createdAt);
-                const resultClass=row.result==="SUCCESS"?"ok":"warning";
-                const container=codpidFindContainer(row);
-                const qrZL=container?.materialQr || row.materialQrExpected || row.materialQrExpectedValue || "-";
-
-                const qrPU = row.action === "MATERIAL_QR_VERIFY"
-                    ? (row.materialQrScanned || "-")
-                    : (row.action === "CONSUME" && row.result === "SUCCESS")
-                        ? (container?.consumedMaterialQr || "-")
-                        : "-";
-
-                return `<tr>
-                    <td>${codpidEscape(codpidActionLabel(row.action))}</td>
-                    <td>${date?date.toLocaleDateString("es-MX"):"-"}</td>
-                    <td>${date?date.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"-"}</td>
-                    <td>${codpidEscape(groupName(row.groupId))}</td>
-                    <td>${row.sheetNumber!=null?String(row.sheetNumber).padStart(2,"0"):"-"}</td>
-                    <td>${codpidEscape(row.userName||row.userId||"-")}</td>
-                    <td>${codpidEscape(row.userRole||"-")}</td>
-                    <td><span class="badge ${resultClass}">${codpidEscape(row.result||"-")}</span></td>
-                    <td>${codpidEscape(qrZL)}</td>
-                    <td>${codpidEscape(qrPU)}</td>
-                    <td>${row.secondsSincePreviousConsumption!=null?codpidEscape((Number(row.secondsSincePreviousConsumption)/60).toLocaleString("es-MX",{minimumFractionDigits:0,maximumFractionDigits:2})+" min"):"-"}</td>
-                    <td>${codpidEscape(codpidDetails(row))}</td>
-                </tr>`;
-            }).join("");
-        }
-
-        const warningText = auxiliaryWarnings.length ? " Aviso: " + auxiliaryWarnings.join(" ") : "";
-        status.textContent = `Auditoría: ${codpidAuditRows.length} eventos · Mostrando ${filtered.length} · Grupos consultados: ${codpidGroupRows.length}. Los indicadores de registro y consumo son acumulados históricos; disponibles es el estado actual del pool.${warningText}`;
-    }catch(error){
-        console.error("Error cargando auditoría CodPid:",error);
-        codpidReportLoaded = false;
-        table.innerHTML=`<tr><td colspan="12">No fue posible consultar la auditoría CodPid: ${codpidEscape(error.message)}</td></tr>`;
-        status.textContent="La consulta principal de codpidAudit falló. Verifica permisos de lectura y conexión con Firestore.";
+        stream = null;
     }
-};
 
-window.exportCodpidReports = function(){
-    if(!codpidReportLoaded){alert("Primero consulta el reporte CodPid.");return;}
-    const group=document.getElementById("codpidGroupFilter").value;
-    const action=document.getElementById("codpidActionFilter").value;
-    const result=document.getElementById("codpidResultFilter").value;
-    const from=document.getElementById("codpidDateFrom").value;
-    const to=document.getElementById("codpidDateTo").value;
-    const user=document.getElementById("codpidUserFilter").value.trim().toLowerCase();
-    const sheet=document.getElementById("codpidSheetFilter").value.trim();
-    const rows=codpidAuditRows.filter(row=>{
-        if(group!=="ALL"&&row.groupId!==group)return false;
-        if(action!=="ALL"&&row.action!==action)return false;
-        if(result!=="ALL"&&row.result!==result)return false;
-        if(user&&!String(row.userId||"").toLowerCase().includes(user)&&!String(row.userName||"").toLowerCase().includes(user))return false;
-        if(sheet&&Number(row.sheetNumber)!==Number(sheet))return false;
-        const date=codpidDate(row.timestamp);
-        if(from&&(!date||getLocalDateValue(date)<from))return false;
-        if(to&&(!date||getLocalDateValue(date)>to))return false;
-        return true;
-    }).sort((a,b)=>(codpidDate(b.timestamp)?.getTime()||0)-(codpidDate(a.timestamp)?.getTime()||0));
-    const headers=["Movimiento","Fecha","Hora","Grupo","Hoja","Usuario","ID usuario","Perfil","Resultado","QR ZL","QR PU","Minutos desde consumo anterior","Detalle"];
-    const data=rows.map(row=>{
-        const date=codpidDate(row.timestamp || row.createdAt);
-        const groupName=codpidGroupRows.find(g=>g.id===row.groupId)?.name||row.groupId||"-";
-        const container=codpidFindContainer(row);
-        const qrZL=container?.materialQr||"-";
+    video.pause();
 
-        const qrPU = row.action === "MATERIAL_QR_VERIFY"
-            ? (row.materialQrScanned || "-")
-            : (row.action === "CONSUME" && row.result === "SUCCESS")
-                ? (container?.consumedMaterialQr || "-")
-                : "-";
+    video.srcObject = null;
 
-        return [codpidActionLabel(row.action),date?date.toLocaleDateString("es-MX"):"-",date?date.toLocaleTimeString("es-MX"):"-",groupName,row.sheetNumber!=null?String(row.sheetNumber).padStart(2,"0"):"-",row.userName||"-",row.userId||"-",row.userRole||"-",row.result||"-",qrZL,qrPU,row.secondsSincePreviousConsumption!=null?Number((Number(row.secondsSincePreviousConsumption)/60).toFixed(2)):"-",codpidDetails(row)];
-    });
-    const csv=[headers,...data].map(line=>line.map(value=>'"'+String(value??"").replaceAll('"','""')+'"').join(",")).join("\n");
-    const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"});
-    const url=URL.createObjectURL(blob);
-    const link=document.createElement("a");
-    link.href=url;link.download=`reporte_codpid_${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(link);link.click();document.body.removeChild(link);URL.revokeObjectURL(url);
-};
+    video.style.display = "none";
 
-window.exportReportsExcel = function(){
+    placeholder.style.display = "block";
 
-    if(reportRows.length===0){
-        alert("No hay información para exportar");
+    scanFrame.style.display = "none";
+
+    startBtn.disabled = false;
+
+    stopBtn.disabled = true;
+
+    setCameraStatus(message);
+}
+
+
+async function startCamera() {
+
+    if (!authorized) {
+
+        setCameraStatus(
+            "Primero debe validarse el usuario.",
+            "error"
+        );
+
         return;
     }
 
-    const headers = [
-        "Evento",
-        "Fecha",
-        "Hora",
-        "Nave",
-        "Area",
-        "Familia",
-        "Contenedor",
-        "Secuencia",
-        "Usuario",
-        "Metodo",
-        "Filas OCR",
-        "Primera OCR",
-        "Ultima OCR"
-    ];
+    if (registering) return;
 
-    const rows =
-        reportRows.map(row=>{
+    if (
+        activeStage === "MATERIAL" &&
+        (!currentSheet || currentSheet.materialQr)
+    ) {
 
-            const item =
-                row.container;
+        setCameraStatus(
+            "No hay una lectura POS1 pendiente.",
+            "error"
+        );
 
-            const date =
-                timestampToDate(row.eventAt);
+        return;
+    }
 
-            const sequences =
-                item.sequencesConfirmed ||
-                item.sequences ||
-                [];
+    if (
+        activeStage === "SHEET" &&
+        currentSheet
+    ) {
 
-            const first =
-                sequences[0] || {};
+        setCameraStatus(
+            "Termina o limpia la hoja actual antes de iniciar otra.",
+            "error"
+        );
 
-            const last =
-                sequences[sequences.length-1] || {};
+        return;
+    }
 
-            return [
-                row.eventType,
-                date ? date.toLocaleDateString("es-MX") : "-",
-                date ? date.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}) : "-",
-                item.warehouseName || item.warehouseId || "-",
-                row.area,
-                item.materialName || "-",
-                item.containerId || "-",
-                String(row.sequence).padStart(4,"0"),
-                row.userName || row.userId || "-",
-                row.method,
-                row.ocrEnabled ? sequences.length : "-",
-                row.ocrEnabled ? (first.sequence || "-") : "-",
-                row.ocrEnabled ? (last.sequence || "-") : "-"
-            ];
+    stopRing(true);
 
-        });
+    if (scanning || stream) {
 
-    const csv =
-        [headers,...rows]
-            .map(row=>
-                row.map(value=>
-                    `"${String(value).replaceAll('"','""')}"`
-                ).join(",")
-            )
-            .join("\n");
+        stopCamera("Reiniciando cámara...");
+    }
 
-    const blob =
-        new Blob(
-            ["\ufeff" + csv],
+    if (!window.isSecureContext) {
+
+        setCameraStatus(
+            "La cámara requiere HTTPS. Abre el sitio desde GitHub Pages.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (
+        !navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia
+    ) {
+
+        setCameraStatus(
+            "Este navegador no permite acceder a la cámara.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (typeof window.jsQR !== "function") {
+
+        setCameraStatus(
+            "No se pudo cargar el lector QR. Verifica tu conexión.",
+            "error"
+        );
+
+        return;
+    }
+
+    startBtn.disabled = true;
+
+    setCameraStatus(
+        "Solicitando permiso para utilizar la cámara..."
+    );
+
+    try {
+
+        try {
+
+            stream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    audio: false,
+
+                    video: {
+
+                        facingMode: {
+                            ideal: "environment"
+                        },
+
+                        width: {
+                            ideal: 1280
+                        },
+
+                        height: {
+                            ideal: 720
+                        }
+                    }
+                });
+
+        } catch (firstError) {
+
+            stream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    audio: false,
+
+                    video: true
+                });
+        }
+
+        video.srcObject = stream;
+
+        video.style.display = "block";
+
+        placeholder.style.display = "none";
+
+        scanFrame.style.display = "block";
+
+        await video.play();
+
+        scanning = true;
+
+        stopBtn.disabled = false;
+
+        setCameraStatus(
+            activeStage === "MATERIAL"
+                ? "Cámara activa. Apunta al QR del material POS1."
+                : "Cámara activa. Apunta al QR de la hoja viajera."
+        );
+
+        scanLoop();
+
+    } catch (error) {
+
+        console.error(
+            "Error al abrir cámara:",
+            error
+        );
+
+        let message =
+            "No fue posible abrir la cámara.";
+
+        if (
+            error.name === "NotAllowedError" ||
+            error.name === "PermissionDeniedError"
+        ) {
+
+            message =
+                "Permiso denegado. Autoriza la cámara en el navegador.";
+
+        } else if (
+            error.name === "NotFoundError"
+        ) {
+
+            message =
+                "No se encontró una cámara disponible.";
+
+        } else if (
+            error.name === "NotReadableError"
+        ) {
+
+            message =
+                "La cámara está siendo utilizada por otra aplicación.";
+        }
+
+        stopCamera(message);
+
+        cameraStatus.classList.add("error");
+    }
+}
+
+
+function scanLoop() {
+
+    if (!scanning) return;
+
+    if (
+        video.readyState === video.HAVE_ENOUGH_DATA &&
+        video.videoWidth &&
+        video.videoHeight
+    ) {
+
+        canvas.width = video.videoWidth;
+
+        canvas.height = video.videoHeight;
+
+        ctx.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        const imageData =
+            ctx.getImageData(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+        const code = window.jsQR(
+            imageData.data,
+            imageData.width,
+            imageData.height,
             {
-                type:"text/csv;charset=utf-8;"
+                inversionAttempts: "attemptBoth"
             }
         );
 
-    const url =
-        URL.createObjectURL(blob);
+        if (code && code.data) {
 
-    const link =
-        document.createElement("a");
+            stopCamera(
+                "Código QR detectado."
+            );
 
-    link.href = url;
-    link.download =
-        `reporte_eventos_contenedores_${new Date().toISOString().slice(0,10)}.csv`;
+            try {
 
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+                processScannedValue(
+                    code.data,
+                    "QR"
+                );
 
-    URL.revokeObjectURL(url);
+            } catch (error) {
 
-};
+                console.error(
+                    "QR rechazado:",
+                    error
+                );
 
-function goDashboard(){
-    window.location.href="dashboard.html";
+                setCameraStatus(
+                    error.message,
+                    "error"
+                );
+
+                if (
+                    activeStage === "MATERIAL" &&
+                    currentSheet
+                ) {
+
+                    materialStatus.textContent =
+                        error.message;
+
+                    materialStatus.className =
+                        "status error";
+                }
+            }
+
+            return;
+        }
+    }
+
+    animationId =
+        requestAnimationFrame(scanLoop);
 }
 
-window.goDashboard=goDashboard;
 
-async function logout(){
+/* =====================================================
+   15. VOLVER A ESCANEAR MATERIAL POS1
+===================================================== */
 
-    await signOut(auth);
+materialScanBtn.addEventListener("click", () => {
 
-    localStorage.removeItem("operationalUser");
+    if (!currentSheet || registering) return;
 
-    window.location.href="index.html";
+    currentSheet.materialQr = null;
 
+    currentSheet.materialCaptureMode = null;
+
+    materialQrPreview.textContent = "";
+
+    materialQrPreview.classList.add("hidden");
+
+    confirmBtn.disabled = true;
+
+    materialStatus.textContent =
+        "Listo para volver a escanear el QR POS1. Se conservará el método seleccionado.";
+
+    materialStatus.className =
+        "status warning";
+
+    previewStatus.textContent =
+        "Pendiente de volver a leer y validar el QR POS1.";
+
+    previewStatus.className =
+        "status warning";
+
+    /*
+       Se mantiene el método original.
+
+       setReaderStage activa automáticamente
+       el lector correspondiente.
+    */
+
+    setReaderStage("MATERIAL");
+
+    cameraSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+});
+
+
+/* =====================================================
+   16. VALIDACIÓN DE USUARIO Y GRUPO
+===================================================== */
+
+async function validateUser(firebaseUser) {
+
+    authorized = false;
+
+    if (!firebaseUser) {
+
+        throw new Error(
+            "No existe una sesión activa. Ingresa nuevamente desde index.html."
+        );
+    }
+
+    const savedUser = JSON.parse(
+        localStorage.getItem("operationalUser") || "null"
+    );
+
+    if (!savedUser || !savedUser.employeeId) {
+
+        throw new Error(
+            "No se encontró la información de sesión. Ingresa nuevamente."
+        );
+    }
+
+    const employeeId =
+        String(savedUser.employeeId);
+
+    const userRef =
+        doc(db, CONFIG.collectionUsers, employeeId);
+
+    const userSnap =
+        await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+
+        throw new Error(
+            "El usuario no existe en Firestore."
+        );
+    }
+
+    const userData =
+        userSnap.data();
+
+    if (userData.active !== true) {
+
+        throw new Error(
+            "El usuario se encuentra inactivo."
+        );
+    }
+
+    if (
+        !firebaseUser.email ||
+        firebaseUser.email.toLowerCase() !==
+        String(userData.email || "").toLowerCase()
+    ) {
+
+        throw new Error(
+            "La sesión de Firebase no coincide con el usuario registrado."
+        );
+    }
+
+    const roles =
+        Array.isArray(userData.codpidRoles)
+            ? userData.codpidRoles.map(role =>
+                String(role).toLowerCase()
+            )
+            : [];
+
+    if (!roles.includes("zl_cod")) {
+
+        throw new Error(
+            "El usuario no tiene asignado el perfil Cockpit ZL."
+        );
+    }
+
+    const groupId =
+        String(userData.codpidGroupId || "").trim();
+
+    if (!groupId) {
+
+        throw new Error(
+            "El usuario no tiene un grupo Cockpit asignado."
+        );
+    }
+
+    const selectedRole =
+        String(savedUser.selectedCodpidRole || "")
+            .toLowerCase();
+
+    if (
+        selectedRole &&
+        selectedRole !== "zl_cod"
+    ) {
+
+        throw new Error(
+            "El perfil seleccionado no corresponde a Cockpit ZL."
+        );
+    }
+
+    const groupRef =
+        doc(db, CONFIG.collectionGroups, groupId);
+
+    const groupSnap =
+        await getDoc(groupRef);
+
+    if (!groupSnap.exists()) {
+
+        throw new Error(
+            "El grupo Cockpit asignado no existe."
+        );
+    }
+
+    const groupData =
+        groupSnap.data();
+
+    if (groupData.active !== true) {
+
+        throw new Error(
+            "El grupo Cockpit se encuentra inactivo."
+        );
+    }
+
+    const availableSheetNumbers =
+        normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+    if (!availableSheetNumbers) {
+        throw new Error(
+            "El resumen operativo de hojas aún no está inicializado. Solicita a Soporte que ejecute la sincronización del grupo antes de iniciar operaciones."
+        );
+    }
+
+    groupData.availableSheetNumbers = availableSheetNumbers;
+
+    CONFIG.employeeId = employeeId;
+
+    CONFIG.userName =
+        userData.name ||
+        userData.nombre ||
+        employeeId;
+
+    CONFIG.userEmail = userData.email;
+
+    CONFIG.userRole = "zl_cod";
+
+    CONFIG.groupId = groupId;
+
+    $("userName").textContent =
+        CONFIG.userName;
+
+    $("groupLabel").textContent =
+        "Grupo: " + groupId;
+
+    authorized = true;
+    currentGroupData = groupData;
+
+    return groupData;
 }
 
-window.logout=logout;
+
+/* =====================================================
+   17. RENDERIZAR POOL DESDE MEMORIA
+===================================================== */
+
+/*
+   Esta función no consulta Firestore.
+
+   Únicamente dibuja en pantalla los documentos
+   que ya están guardados en availableSheetsCache.
+*/
+
+function renderPool() {
+
+    const availableNumbers = currentGroupData
+        ? normalizeAvailableSheetNumbers(currentGroupData.availableSheetNumbers) || []
+        : [];
+
+    availableCounter.textContent =
+        availableNumbers.length + (availableNumbers.length === 1
+            ? " hoja registrada disponible"
+            : " hojas registradas disponibles");
+
+    poolList.innerHTML = `
+        <div class="empty">
+            Actualmente hay <b>${availableNumbers.length}</b> hojas registradas disponibles en este grupo.
+            Puedes registrar hojas en cualquier orden; el sistema actualizará este resumen automáticamente.
+        </div>
+    `;
+}
+
+
+/* =====================================================
+   18. ACTUALIZAR POOL LOCALMENTE
+===================================================== */
+
+/*
+   Se ejecuta únicamente después de que
+   Firestore confirma el registro exitoso.
+
+   Si la hoja ya estaba en la caché, se actualiza.
+   Si es nueva, se agrega.
+
+   No genera lecturas ni escrituras en Firestore.
+*/
+
+function updatePoolCacheAfterRegistration(
+    containerId,
+    sheetNumber,
+    committedAvailableSheetNumbers
+) {
+
+    if (currentGroupData) {
+        currentGroupData.availableSheetNumbers =
+            normalizeAvailableSheetNumbers(committedAvailableSheetNumbers) ||
+            normalizeAvailableSheetNumbers(currentGroupData.availableSheetNumbers) || [];
+    }
+
+    availableSheetsCache = (currentGroupData?.availableSheetNumbers || [])
+        .map(number => ({
+            id: CONFIG.groupId + "_hoja_" + padSheet(number),
+            sheetNumber: Number(number),
+            status: "available"
+        }));
+
+    renderPool();
+
+    setPoolStatus(
+        "Registro confirmado. Resumen actualizado localmente sin consultar nuevamente el pool.",
+        "success"
+    );
+}
+
+
+/* =====================================================
+   19. CONSULTAR POOL DEL GRUPO
+===================================================== */
+
+async function loadPool(groupData = currentGroupData) {
+
+    if (!authorized) return;
+
+    if (!groupData || groupData.active !== true) {
+        setPoolStatus("No se pudo recuperar el grupo activo.", "error");
+        return;
+    }
+
+    const availableNumbers =
+        normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+    if (!availableNumbers) {
+        setPoolStatus(
+            "El resumen operativo del grupo no está inicializado. Solicita a Soporte que lo sincronice.",
+            "error"
+        );
+        return;
+    }
+
+    currentGroupData = {
+        ...groupData,
+        availableSheetNumbers: availableNumbers
+    };
+
+    availableSheetsCache = availableNumbers.map(number => ({
+        id: CONFIG.groupId + "_hoja_" + padSheet(number),
+        sheetNumber: number,
+        status: "available"
+    }));
+
+    renderPool();
+
+    setPoolStatus(
+        "Resumen operativo cargado desde el documento del grupo. No se descargó el pool de hojas.",
+        "success"
+    );
+}
+
+
+/* =====================================================
+   20. AUDITORÍA DE RECHAZOS
+===================================================== */
+
+async function registerRejectedAttempt(
+    sheetNumber,
+    reason,
+    materialQr = null,
+    captureMode = null
+) {
+
+    try {
+
+        await addDoc(
+            collection(db, CONFIG.collectionAudit),
+            {
+
+                action: "REGISTER",
+
+                details: reason,
+
+                groupId: CONFIG.groupId,
+
+                result: "REJECTED",
+
+                secondsSincePreviousConsumption: null,
+
+                sheetNumber: sheetNumber,
+
+                materialPosition: "POS1",
+
+                materialQr: materialQr,
+
+                materialQrLast4: materialQr
+                    ? String(materialQr).slice(-4)
+                    : null,
+
+                materialCaptureMode: captureMode,
+
+                timestamp: serverTimestamp(),
+
+                userId: CONFIG.employeeId,
+
+                userName: CONFIG.userName,
+
+                userRole: "zl_cod"
+
+            }
+        );
+
+    } catch (error) {
+
+        console.error(
+            "No fue posible registrar el rechazo:",
+            error
+        );
+    }
+}
+
+
+/* =====================================================
+   21. REGISTRAR HOJA EN FIRESTORE
+===================================================== */
+
+async function registerSheet() {
+
+    if (!authorized) {
+
+        alert("Usuario no autorizado.");
+
+        return;
+    }
+
+    if (!currentSheet) {
+
+        alert("No hay una hoja seleccionada.");
+
+        return;
+    }
+
+    if (!currentSheet.materialQr) {
+
+        alert(
+            "Debes leer el QR del Material POS1 antes de registrar la hoja."
+        );
+
+        materialSection.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+        return;
+    }
+
+    try {
+
+        currentSheet.materialQr =
+            validateMaterialPos1QR(
+                currentSheet.materialQr
+            );
+
+    } catch (error) {
+
+        alert(error.message);
+
+        confirmBtn.disabled = true;
+
+        materialStatus.textContent =
+            error.message;
+
+        materialStatus.className =
+            "status error";
+
+        return;
+    }
+
+    if (registering) return;
+
+    registering = true;
+
+    stopRing(true);
+
+    stopCamera();
+
+    confirmBtn.disabled = true;
+
+    confirmBtn.textContent =
+        "Registrando...";
+
+    const sheetNumber =
+        currentSheet.number;
+
+    const materialQr =
+        currentSheet.materialQr;
+
+    const materialCaptureMode =
+        currentSheet.materialCaptureMode || "QR";
+
+    const formattedSheet =
+        padSheet(sheetNumber);
+
+    const containerId =
+        CONFIG.groupId +
+        "_hoja_" +
+        formattedSheet;
+
+    const containerRef =
+        doc(
+            db,
+            CONFIG.collectionContainers,
+            containerId
+        );
+
+    const groupRef =
+        doc(
+            db,
+            CONFIG.collectionGroups,
+            CONFIG.groupId
+        );
+
+    const auditRef =
+        doc(
+            collection(db, CONFIG.collectionAudit)
+        );
+
+    try {
+
+        const result = await runTransaction(
+            db,
+            async transaction => {
+
+                const groupSnap =
+                    await transaction.get(groupRef);
+
+                const containerSnap =
+                    await transaction.get(containerRef);
+
+                if (!groupSnap.exists()) {
+
+                    throw new Error(
+                        "GROUP_NOT_FOUND"
+                    );
+                }
+
+                if (
+                    groupSnap.data().active !== true
+                ) {
+
+                    throw new Error(
+                        "GROUP_INACTIVE"
+                    );
+                }
+
+                const groupData = groupSnap.data();
+                const availableSheetNumbers =
+                    normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+                if (!availableSheetNumbers) {
+                    throw new Error("POOL_SUMMARY_NOT_INITIALIZED");
+                }
+
+                let previousData = {};
+
+                let isReuse = false;
+
+                let previousStatus = null;
+
+                if (containerSnap.exists()) {
+
+                    previousData =
+                        containerSnap.data();
+
+                    previousStatus =
+                        String(previousData.status || "").toLowerCase();
+
+                    if (previousStatus === "available") {
+
+                        if (previousData.supportOmitted === true) {
+
+                            throw new Error(
+                                "SHEET_OMITTED"
+                            );
+                        }
+
+                        throw new Error(
+                            "DUPLICATE_AVAILABLE"
+                        );
+                    }
+
+                    // Se permite reutilizar una hoja consumida normalmente,
+                    // o reactivar una hoja retirada/cancelada por Soporte.
+                    if (
+                        !["consumed", "retired", "cancelled"].includes(previousStatus)
+                    ) {
+
+                        throw new Error(
+                            "INVALID_PREVIOUS_STATUS"
+                        );
+                    }
+
+                    isReuse = true;
+                }
+
+                const containerData = {
+
+                    groupId: CONFIG.groupId,
+
+                    sheetNumber: sheetNumber,
+
+                    materialPosition: "POS1",
+
+                    materialQr: materialQr,
+
+                    materialQrLast4: materialQr.slice(-4),
+
+                    materialCaptureMode: materialCaptureMode,
+
+                    materialCapturedBy: CONFIG.employeeId,
+
+                    materialCapturedByName: CONFIG.userName,
+
+                    materialCapturedAt: serverTimestamp(),
+
+                    status: "available",
+
+                    createdAt:
+                        previousData.createdAt ||
+                        serverTimestamp(),
+
+                    createdBy:
+                        previousData.createdBy ||
+                        CONFIG.employeeId,
+
+                    consumedAt: null,
+
+                    consumedBy: null,
+
+                    updatedAt: serverTimestamp(),
+
+                    lastRegisteredBy:
+                        CONFIG.employeeId,
+
+                    lastRegisteredByName:
+                        CONFIG.userName
+
+                };
+
+                transaction.set(
+                    containerRef,
+                    containerData
+                );
+
+                const updatedAvailableSheetNumbers =
+                    availableSheetNumbers.includes(sheetNumber)
+                        ? availableSheetNumbers
+                        : [...availableSheetNumbers, sheetNumber].sort((a,b) => a-b);
+
+                transaction.update(
+                    groupRef,
+                    {
+                        availableSheetNumbers: updatedAvailableSheetNumbers,
+                        updatedAt: serverTimestamp()
+                    }
+                );
+
+                transaction.set(
+                    auditRef,
+                    {
+
+                        action: isReuse
+                            ? "REUSE"
+                            : "REGISTER",
+
+                        details: isReuse
+                            ? (
+                                previousStatus === "consumed"
+                                    ? "Hoja consumida previamente y registrada nuevamente en el pool Cockpit."
+                                    : "Hoja reactivada por ZL después de haber sido " + previousStatus + " por Soporte. Se capturó nuevamente el QR POS1 y se reemplazó la asociación anterior."
+                              )
+                            : "Nueva hoja registrada en el pool Cockpit.",
+
+                        previousStatus: previousStatus,
+
+                        groupId: CONFIG.groupId,
+
+                        result: "SUCCESS",
+
+                        secondsSincePreviousConsumption: null,
+
+                        sheetNumber: sheetNumber,
+
+                        materialPosition: "POS1",
+
+                        materialQr: materialQr,
+
+                        materialQrLast4: materialQr.slice(-4),
+
+                        materialCaptureMode: materialCaptureMode,
+
+                        timestamp: serverTimestamp(),
+
+                        userId: CONFIG.employeeId,
+
+                        userName: CONFIG.userName,
+
+                        userRole: "zl_cod"
+
+                    }
+                );
+
+                return {
+                    isReuse,
+                    previousStatus,
+                    availableSheetNumbers: updatedAvailableSheetNumbers
+                };
+            }
+        );
+
+        const message = result.previousStatus === "retired" || result.previousStatus === "cancelled"
+            ? "La hoja " + formattedSheet +
+              " fue reactivada correctamente. El QR POS1 anterior fue reemplazado."
+            : result.isReuse
+                ? "La hoja " + formattedSheet +
+                  " fue reutilizada y registrada nuevamente."
+                : "La hoja " + formattedSheet +
+                  " fue registrada correctamente.";
+
+        setCameraStatus(
+            message,
+            "success"
+        );
+
+        /*
+           OPTIMIZACIÓN:
+
+           Firestore ya confirmó la transacción.
+           Actualizamos el pool en memoria en lugar
+           de volver a consultar todos los documentos.
+
+           Se eliminó la llamada anterior:
+           await loadPool();
+        */
+
+        updatePoolCacheAfterRegistration(
+            containerId,
+            sheetNumber,
+            result.availableSheetNumbers
+        );
+
+        clearPreview();
+
+    } catch (error) {
+
+        console.error(
+            "Error registrando hoja:",
+            error
+        );
+
+        let message =
+            "No fue posible registrar la hoja: " +
+            error.message;
+
+        if (error.message === "POOL_SUMMARY_NOT_INITIALIZED") {
+
+            message =
+                "El resumen operativo del grupo no está inicializado. Solicita a Soporte que sincronice el resumen antes de registrar hojas.";
+
+            await registerRejectedAttempt(
+                sheetNumber,
+                "Intento de registro detenido: el resumen operativo del grupo no está inicializado.",
+                materialQr,
+                materialCaptureMode
+            );
+
+        } else if (error.message === "DUPLICATE_AVAILABLE") {
+
+            message =
+                "La hoja " + formattedSheet +
+                " ya se encuentra disponible en este grupo.";
+
+            await registerRejectedAttempt(
+                sheetNumber,
+                "Intento de registro rechazado: la hoja ya estaba disponible.",
+                materialQr,
+                materialCaptureMode
+            );
+
+        } else if (error.message === "SHEET_OMITTED") {
+
+            message =
+                "La hoja " + formattedSheet +
+                " fue omitida por Soporte. Para reutilizarla, primero debe retirarse o cancelarse desde el módulo de Soporte.";
+
+            await registerRejectedAttempt(
+                sheetNumber,
+                "Intento de registro rechazado: la hoja continúa marcada como omitida por Soporte.",
+                materialQr,
+                materialCaptureMode
+            );
+
+        } else if (
+            error.message === "GROUP_NOT_FOUND"
+        ) {
+
+            message =
+                "El grupo ya no existe.";
+
+        } else if (
+            error.message === "GROUP_INACTIVE"
+        ) {
+
+            message =
+                "El grupo se encuentra inactivo.";
+
+        } else if (
+            error.message === "INVALID_PREVIOUS_STATUS"
+        ) {
+
+            message =
+                "La hoja tiene un estado anterior no reconocido. Se requiere revisión.";
+        }
+
+        previewStatus.textContent = message;
+
+        previewStatus.className =
+            "status error";
+
+        setCameraStatus(
+            message,
+            "error"
+        );
+
+    } finally {
+
+        registering = false;
+
+        confirmBtn.disabled =
+            !currentSheet ||
+            !currentSheet.materialQr;
+
+        confirmBtn.textContent =
+            "Confirmar registro";
+    }
+}
+
+
+/* =====================================================
+   22. EVENTOS GENERALES
+===================================================== */
+
+startBtn.addEventListener(
+    "click",
+    () => {
+
+        if (selectedMethod !== "CAMERA") return;
+
+        startCamera();
+    }
+);
+
+
+stopBtn.addEventListener(
+    "click",
+    () => stopCamera()
+);
+
+
+confirmBtn.addEventListener(
+    "click",
+    registerSheet
+);
+
+
+async function refreshPoolSummary() {
+    if (!authorized) return;
+    refreshBtn.disabled = true;
+    setPoolStatus("Actualizando resumen del grupo...");
+    try {
+        const groupSnap = await getDoc(
+            doc(db, CONFIG.collectionGroups, CONFIG.groupId)
+        );
+        if (!groupSnap.exists() || groupSnap.data().active !== true) {
+            throw new Error("El grupo no existe o está inactivo.");
+        }
+        const groupData = groupSnap.data();
+        const sequence = Number(groupData.nextExpectedSheet);
+        if (!Number.isInteger(sequence) || sequence < 1 || sequence > 100) {
+            throw new Error("La secuencia del grupo no es válida.");
+        }
+        const numbers = normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+        if (!numbers) throw new Error("El resumen operativo no está inicializado. Solicita a Soporte que lo sincronice.");
+        currentGroupData = { ...groupData, availableSheetNumbers: numbers };
+        await loadPool(currentGroupData);
+        setPoolStatus("Resumen actualizado desde Firestore.", "success");
+    } catch (error) {
+        console.error("Error actualizando resumen ZL:", error);
+        setPoolStatus(error.message, "error");
+    } finally {
+        refreshBtn.disabled = false;
+    }
+}
+
+
+refreshBtn.addEventListener(
+    "click",
+    refreshPoolSummary
+);
+
+
+document.addEventListener(
+    "visibilitychange",
+    () => {
+
+        if (document.hidden && stream) {
+
+            stopCamera(
+                "La cámara se detuvo al salir de la página."
+            );
+        }
+
+        if (document.hidden && ringEnabled) {
+
+            stopRing(true);
+        }
+    }
+);
+
+
+window.addEventListener(
+    "pagehide",
+    () => {
+
+        if (stream) {
+            stopCamera();
+        }
+
+        stopRing(true);
+    }
+);
+
+
+/* =====================================================
+   23. INICIALIZACIÓN Y AUTENTICACIÓN
+===================================================== */
+
+onAuthStateChanged(
+    auth,
+    async firebaseUser => {
+
+        if (!firebaseUser) {
+
+            authorized = false;
+
+            $("userName").textContent =
+                "Sesión no encontrada";
+
+            $("groupLabel").textContent =
+                "Debes ingresar desde index.html";
+
+            setCameraStatus(
+                "No existe una sesión activa. Regresa al inicio de sesión.",
+                "error"
+            );
+
+            setPoolStatus(
+                "No se puede consultar el pool sin iniciar sesión.",
+                "error"
+            );
+
+            deactivateRingBtn.disabled = true;
+
+            startBtn.disabled = true;
+
+            return;
+        }
+
+        try {
+
+            $("userName").textContent =
+                "Verificando permisos...";
+
+            await validateUser(firebaseUser);
+
+            /*
+               El método predeterminado es RING.
+
+               Después de autorizar al usuario,
+               se activa automáticamente sin
+               requerir una segunda confirmación.
+            */
+
+            selectedMethod = "RING";
+
+            ringMethodBtn.classList.add("selected");
+
+            cameraMethodBtn.classList.remove("selected");
+
+            setCameraStatus(
+                "Usuario autorizado. Ring Scanner listo para utilizarse.",
+                "success"
+            );
+
+            setReaderStage("SHEET");
+
+            await loadPool();
+
+        } catch (error) {
+
+            console.error(
+                "Error de autorización:",
+                error
+            );
+
+            authorized = false;
+
+            $("userName").textContent =
+                "Acceso no autorizado";
+
+            $("groupLabel").textContent =
+                error.message;
+
+            setCameraStatus(
+                error.message,
+                "error"
+            );
+
+            setPoolStatus(
+                "No tienes acceso al pool Cockpit ZL.",
+                "error"
+            );
+
+            startBtn.disabled = true;
+
+            refreshBtn.disabled = true;
+
+            deactivateRingBtn.disabled = true;
+
+            stopRing(true);
+
+            stopCamera();
+        }
+    }
+);
 
 </script>
-<div class="app-version" id="appVersion">
-    Cargando versión...
-</div>
 
-<script src="version.js"></script>
-
-<script>
-document.getElementById("appVersion").innerText =
-    `${window.APP_CONFIG.name} · ${window.APP_CONFIG.version}`;
-</script>
 </body>
 </html>
