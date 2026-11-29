@@ -550,9 +550,6 @@ import {
   doc,
   collection,
   getDoc,
-  getDocs,
-  query,
-  where,
   runTransaction,
   serverTimestamp,
   addDoc
@@ -632,6 +629,7 @@ let scannedMaterialQr = null;
 
 let processing = false;
 let poolBusy = false;
+let currentGroupData = null;
 
 
 /* ==========================================
@@ -659,6 +657,22 @@ const nextSheet = n =>
   n >= CONFIG.maxSheet
     ? CONFIG.minSheet
     : n + 1;
+
+function normalizeAvailableSheetNumbers(value) {
+  if (!Array.isArray(value)) return null;
+
+  const numbers = value.map(Number);
+
+  if (numbers.some(number =>
+    !Number.isInteger(number) ||
+    number < CONFIG.minSheet ||
+    number > CONFIG.maxSheet
+  )) {
+    return null;
+  }
+
+  return [...new Set(numbers)].sort((a, b) => a - b);
+}
 
 
 /* ==========================================
@@ -1582,6 +1596,17 @@ async function consumeSheet(materialQrScanned) {
           throw new Error("GROUP_INACTIVE");
         }
 
+        const availableSheetNumbers =
+          normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+        if (!availableSheetNumbers) {
+          throw new Error("POOL_SUMMARY_NOT_INITIALIZED");
+        }
+
+        if (!availableSheetNumbers.includes(sheetNumber)) {
+          throw new Error("SHEET_NOT_IN_SUMMARY");
+        }
+
         if (
           Number(groupData.nextExpectedSheet) !== sheetNumber
         ) {
@@ -1671,9 +1696,13 @@ async function consumeSheet(materialQrScanned) {
           AVANZAR SECUENCIA
         */
 
+        const updatedAvailableSheetNumbers =
+          availableSheetNumbers.filter(number => number !== sheetNumber);
+
         transaction.update(groupRef, {
 
           nextExpectedSheet: nextSheet(sheetNumber),
+          availableSheetNumbers: updatedAvailableSheetNumbers,
           lastConsumptionAt: serverTimestamp(),
           updatedAt: serverTimestamp()
 
@@ -1709,7 +1738,8 @@ async function consumeSheet(materialQrScanned) {
         });
 
         return {
-          nextExpected: nextSheet(sheetNumber)
+          nextExpected: nextSheet(sheetNumber),
+          availableSheetNumbers: updatedAvailableSheetNumbers
         };
 
       }
@@ -1724,6 +1754,12 @@ async function consumeSheet(materialQrScanned) {
     */
 
     setExpectedSheet(result.nextExpected);
+
+    if (currentGroupData) {
+      currentGroupData.nextExpectedSheet = result.nextExpected;
+      currentGroupData.availableSheetNumbers =
+        normalizeAvailableSheetNumbers(result.availableSheetNumbers) || [];
+    }
 
     // La hoja consumida deja de formar parte del pool local.
     availablePoolCache.delete(containerId);
@@ -1807,6 +1843,16 @@ async function consumeSheet(materialQrScanned) {
         "El QR del material cambió o no coincide con el registro de ZL. No se realizó el consumo.";
     }
 
+    else if (error.message === "POOL_SUMMARY_NOT_INITIALIZED") {
+      message =
+        "El resumen operativo del grupo todavía no está inicializado. Solicita a Soporte que sincronice el resumen antes de continuar.";
+    }
+
+    else if (error.message === "SHEET_NOT_IN_SUMMARY") {
+      message =
+        "La hoja esperada no figura en el resumen operativo. No se realizó el consumo. Actualiza la información o solicita revisión de Soporte.";
+    }
+
     await logRejected(
       "CONSUME",
       sheetNumber,
@@ -1853,8 +1899,16 @@ async function consumeSheet(materialQrScanned) {
 
     }
 
-    // En caso de error sí se sincroniza nuevamente con Firestore.
-    await refreshAll();
+    // Solo se sincroniza si la secuencia o disponibilidad pudo cambiar
+    // por una operación concurrente. Los errores de lectura de QR no
+    // provocan consultas adicionales al grupo ni al pool.
+    if (
+      error.message.startsWith("SEQUENCE_CHANGED:") ||
+      error.message === "CONTAINER_NOT_AVAILABLE" ||
+      error.message === "SHEET_NOT_IN_SUMMARY"
+    ) {
+      await refreshAll();
+    }
 
   } finally {
 
@@ -2009,6 +2063,17 @@ async function validateUser(firebaseUser) {
     );
   }
 
+  const availableSheetNumbers =
+    normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+  if (!availableSheetNumbers) {
+    throw new Error(
+      "El resumen operativo de hojas aún no está inicializado. Solicita a Soporte que ejecute la sincronización del grupo antes de iniciar operaciones."
+    );
+  }
+
+  groupData.availableSheetNumbers = availableSheetNumbers;
+
   const sequence = Number(groupData.nextExpectedSheet);
 
   if (
@@ -2036,8 +2101,10 @@ async function validateUser(firebaseUser) {
     "Grupo: " + groupId;
 
   authorized = true;
+  currentGroupData = groupData;
 
   setExpectedSheet(sequence);
+  return groupData;
 }
 
 
@@ -2047,129 +2114,67 @@ async function validateUser(firebaseUser) {
 
 function renderPool() {
 
-  const available = Array.from(
-    availablePoolCache.values()
-  ).sort(
-    (a, b) => a.sheetNumber - b.sheetNumber
+  const availableNumbers = currentGroupData
+    ? normalizeAvailableSheetNumbers(currentGroupData.availableSheetNumbers) || []
+    : [];
+
+  const availableCount = availableNumbers.length;
+  const suggestedIsAvailable = availablePoolCache.has(
+    CONFIG.groupId + "_hoja_" + padSheet(expectedSheet)
   );
 
   $("counter").textContent =
-    available.length + " disponibles";
+    availableCount + (availableCount === 1
+      ? " hoja registrada disponible"
+      : " hojas registradas disponibles");
 
-  const suggestedIsAvailable = available.some(
-    item => item.sheetNumber === expectedSheet
-  );
-
-  if (available.length === 0) {
-
-    $("poolList").innerHTML =
-      '<div class="empty">No hay hojas disponibles en este grupo.</div>';
+  if (suggestedIsAvailable) {
+    $("poolList").innerHTML = `
+      <button
+        type="button"
+        class="pool-item suggested"
+        data-sheet="${expectedSheet}"
+        aria-label="Seleccionar hoja ${padSheet(expectedSheet)} para consumir">
+        <span class="pool-number">Hoja ${padSheet(expectedSheet)}</span>
+        <span class="pool-state">CONSUMIR</span>
+      </button>
+    `;
 
     $("poolNote").textContent =
-      "Cuando ZL registre una hoja, aparecerá aquí.";
+      "La hoja esperada está registrada y disponible. Tócala para continuar.";
+    $("poolNote").style.color = "#16834a";
 
-    $("poolNote").style.color = "";
+    $("poolList").querySelector(".pool-item")
+      .addEventListener("click", async () => {
+        if (processing || !authorized) return;
+        if (Number(expectedSheet) !== Number($("poolList").querySelector(".pool-item").dataset.sheet)) return;
+
+        stopCamera("Preparando escaneo de hoja viajera...");
+        stopRing();
+        currentSheet = null;
+        expectedMaterialQr = null;
+        scannedMaterialQr = null;
+        resetConfirmation();
+        $("challengeSection").classList.add("hidden");
+        selectedScanMethod = "RING";
+        setScanStage("SHEET");
+      });
 
     return;
   }
 
-  $("poolList").innerHTML = available.map(item => {
+  $("poolList").innerHTML =
+    '<div class="empty">La hoja esperada todavía no está disponible.</div>';
 
-    const isSuggested =
-      item.sheetNumber === expectedSheet;
-
-    return `
-      <button
-        type="button"
-        class="pool-item ${isSuggested ? "suggested" : "other"}"
-        data-sheet="${item.sheetNumber}"
-        ${isSuggested ? "" : "disabled"}
-        aria-label="${
-          isSuggested ? "Seleccionar" : "No autorizada"
-        } hoja ${padSheet(item.sheetNumber)}">
-
-        <span class="pool-number">
-          Hoja ${padSheet(item.sheetNumber)}
-        </span>
-
-        <span class="pool-state">
-          ${isSuggested ? "CONSUMIR" : "DISPONIBLE"}
-        </span>
-
-      </button>
-    `;
-
-  }).join("");
-
-  if (suggestedIsAvailable) {
-
+  if (availableCount === 0) {
     $("poolNote").textContent =
-      "Toca la hoja verde para comenzar.";
-
-    $("poolNote").style.color = "#16834a";
-
+      "No hay hojas registradas pendientes de consumo. La siguiente hoja esperada es " + padSheet(expectedSheet) + ".";
   } else {
-
     $("poolNote").textContent =
-      "La hoja esperada aún no está disponible. No consumas otra hoja.";
-
-    $("poolNote").style.color = "#a40000";
-
+      "Hay " + availableCount + " hojas registradas disponibles, pero no está la hoja esperada " + padSheet(expectedSheet) + ". PU no puede consumir una hoja posterior. Solicita a ZL registrar la hoja faltante.";
   }
 
-  // Mantener intacta la selección de la hoja autorizada en verde.
-  $("poolList")
-    .querySelectorAll(".pool-item.suggested")
-    .forEach(button => {
-
-      button.addEventListener("click", async () => {
-
-        if (processing || !authorized) return;
-
-        const selectedNumber =
-          Number(button.dataset.sheet);
-
-        if (selectedNumber !== expectedSheet) return;
-
-        stopCamera(
-          "Preparando escaneo de hoja viajera..."
-        );
-
-        stopRing();
-
-        currentSheet = null;
-        expectedMaterialQr = null;
-        scannedMaterialQr = null;
-
-        resetConfirmation();
-
-        $("challengeSection").classList.add("hidden");
-
-        $("poolList")
-          .querySelectorAll("button")
-          .forEach(item => {
-            item.disabled = true;
-          });
-
-        /*
-          Al iniciar la operación se activa
-          automáticamente el método predeterminado: Ring.
-        */
-
-        selectedScanMethod = "RING";
-
-        setScanStage("SHEET");
-
-        $("poolList")
-          .querySelectorAll("button")
-          .forEach(item => {
-            item.disabled =
-              !item.classList.contains("suggested");
-          });
-
-      });
-
-    });
+  $("poolNote").style.color = "#a40000";
 }
 
 
@@ -2177,77 +2182,83 @@ function renderPool() {
    15. CARGAR POOL DESDE FIRESTORE
 ========================================== */
 
-async function loadPool() {
+async function loadPool(groupData = currentGroupData) {
 
   if (!authorized || poolBusy) return;
 
   poolBusy = true;
-
   $("refreshBtn").disabled = true;
 
   try {
+    if (!groupData || groupData.active !== true) {
+      throw new Error("El grupo no existe o está inactivo.");
+    }
 
-    // Consulta únicamente las hojas disponibles del grupo.
-    const poolQuery = query(
-      collection(db, CONFIG.containers),
-      where("groupId", "==", CONFIG.groupId),
-      where("status", "==", "available")
-    );
+    const availableNumbers =
+      normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
 
-    const snapshot = await getDocs(poolQuery);
+    if (!availableNumbers) {
+      throw new Error("El resumen operativo del grupo no está inicializado. Solicita a Soporte que lo sincronice.");
+    }
+
+    currentGroupData = {
+      ...groupData,
+      availableSheetNumbers: availableNumbers
+    };
 
     availablePoolCache.clear();
 
-    snapshot.forEach(documentSnap => {
+    // Solo se consulta el documento de la hoja esperada, nunca el pool completo.
+    // Esta lectura inicial permite conservar la validación anticipada del QR POS1.
+    if (availableNumbers.includes(Number(expectedSheet))) {
+      const containerId =
+        CONFIG.groupId + "_hoja_" + padSheet(expectedSheet);
+      const containerSnap = await getDoc(
+        doc(db, CONFIG.containers, containerId)
+      );
 
-      const data = documentSnap.data();
-
-      /*
-        Las hojas omitidas desde Soporte no deben aparecer
-        en el pool ni poder seleccionarse para consumo.
-      */
-
-      if (
-        data.status === "available" &&
-        data.groupId === CONFIG.groupId &&
-        data.supportOmitted !== true
-      ) {
-
-        const cachedItem = {
-          id: documentSnap.id,
-          sheetNumber: Number(data.sheetNumber),
-          status: data.status,
-          materialQr: String(data.materialQr ?? "").trim(),
-          materialPosition: data.materialPosition || null
-        };
-
-        availablePoolCache.set(documentSnap.id, cachedItem);
+      if (containerSnap.exists()) {
+        const data = containerSnap.data();
+        if (
+          data.groupId === CONFIG.groupId &&
+          Number(data.sheetNumber) === Number(expectedSheet) &&
+          data.status === "available" &&
+          data.supportOmitted !== true
+        ) {
+          availablePoolCache.set(containerId, {
+            id: containerId,
+            sheetNumber: Number(data.sheetNumber),
+            status: data.status,
+            materialQr: String(data.materialQr ?? "").trim(),
+            materialPosition: data.materialPosition || null
+          });
+        }
       }
-
-    });
+    }
 
     renderPool();
 
+    const expectedId = CONFIG.groupId + "_hoja_" + padSheet(expectedSheet);
+    if (availableNumbers.includes(Number(expectedSheet)) && !availablePoolCache.has(expectedId)) {
+      $("poolNote").textContent =
+        "El resumen indica que la hoja " + padSheet(expectedSheet) + " está disponible, pero el documento no confirma ese estado. No se permite consumirla; solicita revisión de Soporte.";
+      $("poolNote").style.color = "#a40000";
+    }
+
   } catch (error) {
-
-    console.error("Error cargando pool:", error);
-
-    $("poolNote").textContent =
-      "No fue posible consultar el pool: " + error.message;
-
+    console.error("Error cargando resumen PU:", error);
+    $("poolList").innerHTML = '<div class="empty">No fue posible cargar el resumen operativo.</div>';
+    $("poolNote").textContent = error.message;
     $("poolNote").style.color = "#a40000";
-
   } finally {
-
     poolBusy = false;
     $("refreshBtn").disabled = false;
-
   }
 }
 
 
 /* ==========================================
-   16. ACTUALIZAR SECUENCIA Y POOL
+   16. ACTUALIZAR SECUENCIA Y RESUMEN
 ========================================== */
 
 async function refreshAll() {
@@ -2255,44 +2266,33 @@ async function refreshAll() {
   if (!authorized) return;
 
   try {
-
     const groupSnap = await getDoc(
       doc(db, CONFIG.groups, CONFIG.groupId)
     );
 
-    if (
-      !groupSnap.exists() ||
-      groupSnap.data().active !== true
-    ) {
-      throw new Error(
-        "El grupo no existe o está inactivo."
-      );
+    if (!groupSnap.exists() || groupSnap.data().active !== true) {
+      throw new Error("El grupo no existe o está inactivo.");
     }
 
-    const sequence =
-      Number(groupSnap.data().nextExpectedSheet);
+    const groupData = groupSnap.data();
+    const sequence = Number(groupData.nextExpectedSheet);
+    if (!Number.isInteger(sequence) || sequence < 1 || sequence > 100) {
+      throw new Error("La secuencia del grupo no es válida.");
+    }
 
-    if (
-      !Number.isInteger(sequence) ||
-      sequence < 1 ||
-      sequence > 100
-    ) {
-      throw new Error(
-        "La secuencia del grupo no es válida."
-      );
+    const availableNumbers =
+      normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+    if (!availableNumbers) {
+      throw new Error("El resumen operativo del grupo no está inicializado. Solicita a Soporte que lo sincronice.");
     }
 
     setExpectedSheet(sequence);
-
-    await loadPool();
+    await loadPool({ ...groupData, availableSheetNumbers: availableNumbers });
 
   } catch (error) {
-
     console.error("Error actualizando PU:", error);
-
     $("poolNote").textContent = error.message;
     $("poolNote").style.color = "#a40000";
-
   }
 }
 
@@ -2575,9 +2575,9 @@ onAuthStateChanged(auth, async firebaseUser => {
     $("userName").textContent =
       "Verificando permisos...";
 
-    await validateUser(firebaseUser);
+    const groupData = await validateUser(firebaseUser);
 
-    await loadPool();
+    await loadPool(groupData);
 
   } catch (error) {
 
