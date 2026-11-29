@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -649,7 +648,7 @@ footer{
 
         <div class="pool-header">
 
-            <h2>4. Pool de hojas disponibles</h2>
+            <h2>4. Resumen de hojas registradas</h2>
 
             <div class="counter" id="availableCounter">
                 0 disponibles
@@ -693,9 +692,6 @@ import {
     doc,
     collection,
     getDoc,
-    getDocs,
-    query,
-    where,
     runTransaction,
     serverTimestamp,
     addDoc
@@ -848,6 +844,7 @@ let ringProcessing = false;
 */
 
 let availableSheetsCache = [];
+let currentGroupData = null;
 
 const RING_IDLE_TIME = 450;
 
@@ -896,6 +893,16 @@ function padSheet(number) {
 
     return String(number).padStart(2, "0");
 }
+
+function normalizeAvailableSheetNumbers(value) {
+    if (!Array.isArray(value)) return null;
+    const numbers = value.map(Number);
+    if (numbers.some(number =>
+        !Number.isInteger(number) || number < 1 || number > 100
+    )) return null;
+    return [...new Set(numbers)].sort((a,b) => a-b);
+}
+
 
 
 function escapeHTML(value) {
@@ -2074,6 +2081,17 @@ async function validateUser(firebaseUser) {
         );
     }
 
+    const availableSheetNumbers =
+        normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+    if (!availableSheetNumbers) {
+        throw new Error(
+            "El resumen operativo de hojas aún no está inicializado. Solicita a Soporte que ejecute la sincronización del grupo antes de iniciar operaciones."
+        );
+    }
+
+    groupData.availableSheetNumbers = availableSheetNumbers;
+
     CONFIG.employeeId = employeeId;
 
     CONFIG.userName =
@@ -2094,6 +2112,7 @@ async function validateUser(firebaseUser) {
         "Grupo: " + groupId;
 
     authorized = true;
+    currentGroupData = groupData;
 
     return groupData;
 }
@@ -2112,45 +2131,21 @@ async function validateUser(firebaseUser) {
 
 function renderPool() {
 
-    const availableSheets = availableSheetsCache;
+    const availableNumbers = currentGroupData
+        ? normalizeAvailableSheetNumbers(currentGroupData.availableSheetNumbers) || []
+        : [];
 
     availableCounter.textContent =
-        availableSheets.length + " disponibles";
+        availableNumbers.length + (availableNumbers.length === 1
+            ? " hoja registrada disponible"
+            : " hojas registradas disponibles");
 
-    if (availableSheets.length === 0) {
-
-        poolList.innerHTML = `
-            <div class="empty">
-                Todavía no hay hojas disponibles
-                en este grupo.
-            </div>
-        `;
-
-        return;
-    }
-
-    poolList.innerHTML =
-        availableSheets.map(item => `
-
-            <div class="pool-item">
-
-                <div>
-                    <div class="pool-number">
-                        Hoja ${padSheet(item.sheetNumber)}
-                    </div>
-
-                    <div class="group-label">
-                        ${escapeHTML(item.id)}
-                    </div>
-                </div>
-
-                <span class="pool-status">
-                    DISPONIBLE
-                </span>
-
-            </div>
-
-        `).join("");
+    poolList.innerHTML = `
+        <div class="empty">
+            Actualmente hay <b>${availableNumbers.length}</b> hojas registradas disponibles en este grupo.
+            Puedes registrar hojas en cualquier orden; el sistema actualizará este resumen automáticamente.
+        </div>
+    `;
 }
 
 
@@ -2170,46 +2165,27 @@ function renderPool() {
 
 function updatePoolCacheAfterRegistration(
     containerId,
-    sheetNumber
+    sheetNumber,
+    committedAvailableSheetNumbers
 ) {
 
-    const updatedItem = {
-
-        id: containerId,
-
-        sheetNumber: Number(sheetNumber),
-
-        status: "available",
-
-        createdBy: CONFIG.employeeId
-
-    };
-
-    const existingIndex =
-        availableSheetsCache.findIndex(
-            item => item.id === containerId
-        );
-
-    if (existingIndex >= 0) {
-
-        availableSheetsCache[existingIndex] =
-            updatedItem;
-
-    } else {
-
-        availableSheetsCache.push(
-            updatedItem
-        );
+    if (currentGroupData) {
+        currentGroupData.availableSheetNumbers =
+            normalizeAvailableSheetNumbers(committedAvailableSheetNumbers) ||
+            normalizeAvailableSheetNumbers(currentGroupData.availableSheetNumbers) || [];
     }
 
-    availableSheetsCache.sort((a, b) =>
-        a.sheetNumber - b.sheetNumber
-    );
+    availableSheetsCache = (currentGroupData?.availableSheetNumbers || [])
+        .map(number => ({
+            id: CONFIG.groupId + "_hoja_" + padSheet(number),
+            sheetNumber: Number(number),
+            status: "available"
+        }));
 
     renderPool();
 
     setPoolStatus(
-        "Pool actualizado localmente. Para sincronizar cambios externos, utiliza Actualizar.",
+        "Registro confirmado. Resumen actualizado localmente sin consultar nuevamente el pool.",
         "success"
     );
 }
@@ -2219,104 +2195,43 @@ function updatePoolCacheAfterRegistration(
    19. CONSULTAR POOL DEL GRUPO
 ===================================================== */
 
-async function loadPool() {
+async function loadPool(groupData = currentGroupData) {
 
     if (!authorized) return;
 
-    if (poolRefreshInProgress) return;
+    if (!groupData || groupData.active !== true) {
+        setPoolStatus("No se pudo recuperar el grupo activo.", "error");
+        return;
+    }
 
-    poolRefreshInProgress = true;
+    const availableNumbers =
+        normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
 
-    refreshBtn.disabled = true;
-
-    setPoolStatus(
-        "Consultando hojas disponibles..."
-    );
-
-    try {
-
-        const containersRef =
-            collection(
-                db,
-                CONFIG.collectionContainers
-            );
-
-        // Firestore devuelve únicamente hojas disponibles.
-        // Las hojas consumidas ya no generan lecturas al reconstruir el pool.
-        const poolQuery = query(
-            containersRef,
-            where("groupId", "==", CONFIG.groupId),
-            where("status", "==", "available")
-        );
-
-        const snapshot =
-            await getDocs(poolQuery);
-
-        const availableSheets = [];
-
-        snapshot.forEach(documentSnap => {
-
-            const data = documentSnap.data();
-
-            // Las hojas omitidas por Soporte permanecen en Firestore
-            // para auditoría, pero no forman parte del pool operativo.
-            if (
-                data.status === "available" &&
-                data.supportOmitted !== true
-            ) {
-
-                availableSheets.push({
-
-                    id: documentSnap.id,
-
-                    sheetNumber: Number(data.sheetNumber),
-
-                    status: data.status,
-
-                    createdBy: data.createdBy || ""
-
-                });
-            }
-        });
-
-        availableSheets.sort((a,b) =>
-            a.sheetNumber - b.sheetNumber
-        );
-
-        /*
-           La consulta manual o inicial reemplaza
-           la caché completa con el resultado real
-           de Firestore.
-        */
-
-        availableSheetsCache = availableSheets;
-
-        renderPool();
-
+    if (!availableNumbers) {
         setPoolStatus(
-            "Pool sincronizado correctamente con Firestore.",
-            "success"
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Error consultando pool:",
-            error
-        );
-
-        setPoolStatus(
-            "No fue posible consultar el pool: " +
-            error.message,
+            "El resumen operativo del grupo no está inicializado. Solicita a Soporte que lo sincronice.",
             "error"
         );
-
-    } finally {
-
-        poolRefreshInProgress = false;
-
-        refreshBtn.disabled = false;
+        return;
     }
+
+    currentGroupData = {
+        ...groupData,
+        availableSheetNumbers: availableNumbers
+    };
+
+    availableSheetsCache = availableNumbers.map(number => ({
+        id: CONFIG.groupId + "_hoja_" + padSheet(number),
+        sheetNumber: number,
+        status: "available"
+    }));
+
+    renderPool();
+
+    setPoolStatus(
+        "Resumen operativo cargado desde el documento del grupo. No se descargó el pool de hojas.",
+        "success"
+    );
 }
 
 
@@ -2513,6 +2428,14 @@ async function registerSheet() {
                     );
                 }
 
+                const groupData = groupSnap.data();
+                const availableSheetNumbers =
+                    normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+
+                if (!availableSheetNumbers) {
+                    throw new Error("POOL_SUMMARY_NOT_INITIALIZED");
+                }
+
                 let previousData = {};
 
                 let isReuse = false;
@@ -2604,9 +2527,15 @@ async function registerSheet() {
                     containerData
                 );
 
+                const updatedAvailableSheetNumbers =
+                    availableSheetNumbers.includes(sheetNumber)
+                        ? availableSheetNumbers
+                        : [...availableSheetNumbers, sheetNumber].sort((a,b) => a-b);
+
                 transaction.update(
                     groupRef,
                     {
+                        availableSheetNumbers: updatedAvailableSheetNumbers,
                         updatedAt: serverTimestamp()
                     }
                 );
@@ -2658,7 +2587,8 @@ async function registerSheet() {
 
                 return {
                     isReuse,
-                    previousStatus
+                    previousStatus,
+                    availableSheetNumbers: updatedAvailableSheetNumbers
                 };
             }
         );
@@ -2690,7 +2620,8 @@ async function registerSheet() {
 
         updatePoolCacheAfterRegistration(
             containerId,
-            sheetNumber
+            sheetNumber,
+            result.availableSheetNumbers
         );
 
         clearPreview();
@@ -2706,7 +2637,19 @@ async function registerSheet() {
             "No fue posible registrar la hoja: " +
             error.message;
 
-        if (error.message === "DUPLICATE_AVAILABLE") {
+        if (error.message === "POOL_SUMMARY_NOT_INITIALIZED") {
+
+            message =
+                "El resumen operativo del grupo no está inicializado. Solicita a Soporte que sincronice el resumen antes de registrar hojas.";
+
+            await registerRejectedAttempt(
+                sheetNumber,
+                "Intento de registro detenido: el resumen operativo del grupo no está inicializado.",
+                materialQr,
+                materialCaptureMode
+            );
+
+        } else if (error.message === "DUPLICATE_AVAILABLE") {
 
             message =
                 "La hoja " + formattedSheet +
@@ -2805,9 +2748,39 @@ confirmBtn.addEventListener(
 );
 
 
+async function refreshPoolSummary() {
+    if (!authorized) return;
+    refreshBtn.disabled = true;
+    setPoolStatus("Actualizando resumen del grupo...");
+    try {
+        const groupSnap = await getDoc(
+            doc(db, CONFIG.collectionGroups, CONFIG.groupId)
+        );
+        if (!groupSnap.exists() || groupSnap.data().active !== true) {
+            throw new Error("El grupo no existe o está inactivo.");
+        }
+        const groupData = groupSnap.data();
+        const sequence = Number(groupData.nextExpectedSheet);
+        if (!Number.isInteger(sequence) || sequence < 1 || sequence > 100) {
+            throw new Error("La secuencia del grupo no es válida.");
+        }
+        const numbers = normalizeAvailableSheetNumbers(groupData.availableSheetNumbers);
+        if (!numbers) throw new Error("El resumen operativo no está inicializado. Solicita a Soporte que lo sincronice.");
+        currentGroupData = { ...groupData, availableSheetNumbers: numbers };
+        await loadPool(currentGroupData);
+        setPoolStatus("Resumen actualizado desde Firestore.", "success");
+    } catch (error) {
+        console.error("Error actualizando resumen ZL:", error);
+        setPoolStatus(error.message, "error");
+    } finally {
+        refreshBtn.disabled = false;
+    }
+}
+
+
 refreshBtn.addEventListener(
     "click",
-    loadPool
+    refreshPoolSummary
 );
 
 
