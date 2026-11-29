@@ -526,6 +526,7 @@ th:first-child{
                     <option value="SUPPORT_SEQUENCE_ADJUST">Ajuste de secuencia (Soporte)</option>
                     <option value="SUPPORT_RETIRE">Retiro de hoja (Soporte)</option>
                     <option value="SUPPORT_CANCEL">Cancelación de hoja (Soporte)</option>
+                    <option value="SUPPORT_SUMMARY_SYNC">Sincronización de resumen operativo</option>
                 </select>
                 <select id="codpidResultFilter">
                     <option value="ALL">Todos los resultados</option>
@@ -570,7 +571,7 @@ th:first-child{
     <div class="panel" id="codpidSupportPanel" style="display:none;">
         <h2>Contingencia administrativa CodPid</h2>
         <div class="codpid-support-warning">
-            Herramienta exclusiva para Admin / IT. Permite ajustar el siguiente número esperado ante una contingencia. Las hojas omitidas se calculan a partir del ajuste y solo se pueden retirar o cancelar si actualmente siguen disponibles. No se eliminan documentos ni auditoría.
+            Herramienta exclusiva para Admin / IT. Permite ajustar el siguiente número esperado y sincronizar el resumen de hojas disponibles. La sincronización inicial debe ejecutarse con ZL y PU detenidos. Las hojas omitidas se calculan a partir del ajuste y solo se pueden retirar o cancelar si actualmente siguen disponibles. No se eliminan documentos ni auditoría.
         </div>
         <div class="codpid-support-grid">
             <div class="codpid-support-box">
@@ -593,6 +594,7 @@ th:first-child{
         <div class="form-actions">
             <button class="primary-btn" onclick="adjustCodpidExpectedSequence()">Ajustar secuencia esperada</button>
             <button class="secondary-btn" onclick="refreshCodpidSupport()">Actualizar datos</button>
+            <button class="secondary-btn" onclick="syncCodpidAvailableSummary()">Sincronizar resumen operativo</button>
         </div>
         <div id="codpidSupportStatus" class="codpid-support-status">Selecciona un grupo para consultar su secuencia.</div>
         <h3>Hojas omitidas con registro y aún disponibles</h3>
@@ -1957,7 +1959,10 @@ window.refreshCodpidSupport=async function(){
         const omitted=codpidSupportContainers.filter(c=>c.supportOmitted===true&&c.status==="available").sort((a,b)=>Number(a.sheetNumber)-Number(b.sheetNumber));
         if(!omitted.length){table.innerHTML='<tr><td colspan="6">No hay hojas omitidas registradas que sigan disponibles en este grupo.</td></tr>';}
         else{table.innerHTML=omitted.map(c=>`<tr><td>${supportEsc(supportGroupName(groupId))}</td><td>${supportPad(c.sheetNumber)}</td><td>${supportEsc(c.id)}</td><td>${supportEsc(c.materialQr||c.zlQr||"-")}</td><td><span class="badge warning">Disponible / omitida</span></td><td><button class="secondary-btn codpid-sheet-action" data-container-id="${supportEsc(c.id)}" data-action="retire">Retirar</button><button class="secondary-btn codpid-sheet-action" data-container-id="${supportEsc(c.id)}" data-action="cancel">Cancelar</button></td></tr>`).join("");}
-        status.textContent=`Grupo ${supportGroupName(groupId)} · ${codpidSupportContainers.length} hojas registradas · ${omitted.length} omitidas disponibles. El ajuste no cambia el status de las hojas.`;
+        const summaryLabel=Array.isArray(group.availableSheetNumbers)
+            ? `Resumen operativo: ${group.availableSheetNumbers.length} disponibles.`
+            : "Resumen operativo sin inicializar.";
+        status.textContent=`Grupo ${supportGroupName(groupId)} · ${codpidSupportContainers.length} hojas registradas · ${summaryLabel} ${omitted.length} omitidas disponibles.`;
     }catch(error){
         console.error("Error consultando contingencia CodPid",error);
         table.innerHTML=`<tr><td colspan="6">Error de consulta: ${supportEsc(error.message)}</td></tr>`;status.textContent="No fue posible consultar la información. Verifica permisos de Firestore.";
@@ -1969,6 +1974,75 @@ document.getElementById("codpidSupportOmittedTable").addEventListener("click",ev
     if(!button)return;
     window.supportSheetAction(button.dataset.containerId,button.dataset.action);
 });
+
+window.syncCodpidAvailableSummary=async function(){
+    if(codpidSupportBusy)return;
+    const groupId=document.getElementById("codpidSupportGroup").value;
+    if(!groupId){alert("Selecciona un grupo CodPid.");return;}
+    const confirmed=confirm(
+        "SINCRONIZAR RESUMEN OPERATIVO\n\n"+
+        "Antes de continuar, confirma que ZL y PU de este grupo están cerrados y que no hay operaciones en curso.\n\n"+
+        "Se recalculará availableSheetNumbers usando los documentos actuales de codpidContainers. Esta acción es necesaria una sola vez para inicializar el nuevo resumen.\n\n¿Deseas continuar?"
+    );
+    if(!confirmed)return;
+    codpidSupportBusy=true;
+    try{
+        // Esta consulta completa ocurre exclusivamente en Soporte y solo durante
+        // la inicialización o conciliación administrativa del resumen.
+        const containersSnapshot=await getDocs(query(
+            collection(db,"codpidContainers"),
+            where("groupId","==",groupId)
+        ));
+        codpidSupportContainers=containersSnapshot.docs.map(d=>({id:d.id,...d.data()}));
+        const validNumbers=[...new Set(
+            codpidSupportContainers
+                .filter(c=>
+                    c.groupId===groupId &&
+                    c.status==="available" &&
+                    c.supportOmitted!==true &&
+                    Number.isInteger(Number(c.sheetNumber)) &&
+                    Number(c.sheetNumber)>=1 &&
+                    Number(c.sheetNumber)<=100
+                )
+                .map(c=>Number(c.sheetNumber))
+        )].sort((a,b)=>a-b);
+
+        const groupRef=doc(db,"codpidGroups",groupId);
+        const auditRef=doc(collection(db,"codpidAudit"));
+        await runTransaction(db,async tx=>{
+            const groupSnap=await tx.get(groupRef);
+            if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
+            if(groupSnap.data().active!==true)throw new Error("El grupo está inactivo.");
+            tx.update(groupRef,{
+                availableSheetNumbers:validNumbers,
+                availableSheetNumbersUpdatedAt:serverTimestamp(),
+                availableSheetNumbersUpdatedBy:supportUserId(),
+                updatedAt:serverTimestamp()
+            });
+            tx.set(auditRef,{
+                action:"SUPPORT_SUMMARY_SYNC",
+                eventType:"SUPPORT_SUMMARY_SYNC",
+                result:"SUCCESS",
+                groupId,
+                availableSheetNumbers:validNumbers,
+                availableCount:validNumbers.length,
+                details:`Resumen operativo sincronizado. Hojas disponibles: ${validNumbers.map(supportPad).join(", ")||"ninguna"}.`,
+                reason:"Inicialización o conciliación del resumen operativo CodPid.",
+                userId:supportUserId(),
+                userName:supportUserName(),
+                userRole:currentUser.role,
+                timestamp:serverTimestamp(),
+                createdAt:serverTimestamp()
+            });
+        });
+        alert(`Resumen sincronizado correctamente. Hojas disponibles: ${validNumbers.length}.\n\n${validNumbers.map(supportPad).join(", ")||"No hay hojas disponibles."}`);
+        await window.refreshCodpidSupport();
+        codpidReportLoaded=false;
+    }catch(error){
+        console.error("Error sincronizando resumen operativo CodPid",error);
+        alert("No fue posible sincronizar el resumen: "+error.message);
+    }finally{codpidSupportBusy=false;}
+};
 
 window.adjustCodpidExpectedSequence=async function(){
     if(codpidSupportBusy)return;
@@ -2000,8 +2074,10 @@ window.adjustCodpidExpectedSequence=async function(){
         await runTransaction(db,async tx=>{
             const groupSnap=await tx.get(groupRef);
             if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
-            const oldExpected=supportSheet(groupSnap.data().nextExpectedSheet);
+            const groupData=groupSnap.data();
+            const oldExpected=supportSheet(groupData.nextExpectedSheet);
             if(!oldExpected)throw new Error("La secuencia esperada actual del grupo es inválida.");
+            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
             if(oldExpected===target)throw new Error("La secuencia destino es igual a la secuencia actual; no se realizó ningún cambio.");
             const skipped=supportCircularSkipped(oldExpected,target);
             const freshSnapshots=[];
@@ -2026,7 +2102,17 @@ window.adjustCodpidExpectedSequence=async function(){
                 timestamp:serverTimestamp(),createdAt:serverTimestamp()
             };
             eligible.forEach(d=>tx.update(doc(db,"codpidContainers",d.id),{supportOmitted:true,supportOmittedAdjustmentId:auditRef.id,supportOmittedAt:serverTimestamp(),supportOmittedBy:supportUserId()}));
-            tx.update(groupRef,{nextExpectedSheet:target,updatedAt:serverTimestamp(),updatedBy:supportUserId(),supportLastAdjustmentReason:reason});
+            const skippedSet=new Set(skippedRegisteredSheets);
+            const updatedAvailableSheetNumbers=groupData.availableSheetNumbers
+                .map(Number)
+                .filter(number=>!skippedSet.has(number));
+            tx.update(groupRef,{
+                nextExpectedSheet:target,
+                availableSheetNumbers:updatedAvailableSheetNumbers,
+                updatedAt:serverTimestamp(),
+                updatedBy:supportUserId(),
+                supportLastAdjustmentReason:reason
+            });
             tx.set(auditRef,audit);
             adjustment={oldExpected,target,skipped,skippedRegisteredSheets};
         });
@@ -2061,10 +2147,17 @@ Escribe el motivo obligatorio de la acción:`);
     try{
         await runTransaction(db,async tx=>{
             const containerSnap=await tx.get(containerRef);
+            const groupRef=doc(db,"codpidGroups",groupId);
+            const groupSnap=await tx.get(groupRef);
             if(!containerSnap.exists())throw new Error("El documento de hoja no existe.");
+            if(!groupSnap.exists())throw new Error("El grupo de la hoja no existe.");
             const data=containerSnap.data();
+            const groupData=groupSnap.data();
             if(data.status!=="available")throw new Error(`La hoja cambió de estado (${data.status||"sin estado"}); solo se permiten hojas disponibles.`);
+            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
+            const updatedAvailableSheetNumbers=groupData.availableSheetNumbers.map(Number).filter(number=>number!==Number(data.sheetNumber));
             tx.update(containerRef,{status:newStatus,supportOmitted:false,supportAction:action,supportActionReason:trimmed,supportActionAt:serverTimestamp(),supportActionBy:supportUserId(),updatedAt:serverTimestamp(),updatedBy:supportUserId()});
+            tx.update(groupRef,{availableSheetNumbers:updatedAvailableSheetNumbers,updatedAt:serverTimestamp()});
             tx.set(auditRef,{action:auditAction,eventType:auditAction,result:"SUCCESS",groupId,sheetNumber:Number(data.sheetNumber),containerId,materialQr:data.materialQr||data.zlQr||null,reason:trimmed,details:`Hoja ${supportPad(data.sheetNumber)} ${action==="retire"?"retirada":"cancelada"} por soporte. Motivo: ${trimmed}`,userId:supportUserId(),userName:supportUserName(),userRole:currentUser.role,timestamp:serverTimestamp(),createdAt:serverTimestamp()});
         });
         alert(`Hoja ${supportPad(sheet.sheetNumber)} ${action==="retire"?"retirada":"cancelada"} correctamente. El registro se conserva para auditoría.`);
@@ -2106,7 +2199,8 @@ function codpidActionLabel(action){
         MATERIAL_QR_VERIFY:"Validación de QR de material",
         SUPPORT_SEQUENCE_ADJUST:"Ajuste de secuencia (Soporte)",
         SUPPORT_RETIRE:"Retiro de hoja (Soporte)",
-        SUPPORT_CANCEL:"Cancelación de hoja (Soporte)"
+        SUPPORT_CANCEL:"Cancelación de hoja (Soporte)",
+        SUPPORT_SUMMARY_SYNC:"Sincronización de resumen operativo"
     };
     return labels[action] || action || "Movimiento";
 }
