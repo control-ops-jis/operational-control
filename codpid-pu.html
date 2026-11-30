@@ -403,7 +403,7 @@ footer{
     </p>
   </section>
 
-  <!-- VALIDACIÓN DE MATERIAL POS3 -->
+  <!-- VALIDACIÓN DE MATERIAL POS1 -->
 
   <section class="card hidden" id="challengeSection">
 
@@ -411,18 +411,18 @@ footer{
 
     <div class="challenge">
       <div class="muted">Material que debes verificar</div>
-      <div class="position">POS3</div>
+      <div class="position">POS1</div>
       <div class="qr">
         Escanea el QR único de identificación de la pieza.
       </div>
     </div>
 
     <div id="flowStatus" class="status warning" style="margin-top:12px">
-      Escanea el QR del material POS3 para validar la hoja.
+      Escanea el QR del material POS1 para validar la hoja.
     </div>
 
     <button class="primary hidden" id="scanPositionBtn">
-      Volver a escanear POS3
+      Volver a escanear POS1
     </button>
 
     <button class="confirm-button hidden" id="confirmConsumptionBtn" disabled>
@@ -585,7 +585,7 @@ const CONFIG = {
   groups: "codpidGroups",
   containers: "codpidContainers",
   audit: "codpidAudit",
-  materialPosition: "POS3",
+  materialPosition: "POS1",
   groupId: null,
   employeeId: null,
   userName: null
@@ -766,7 +766,7 @@ function activateRing() {
   $("ringStatus").textContent =
     activeStage === "SHEET"
       ? "Ring activo. Escanea el QR de la hoja viajera."
-      : "Ring activo. Escanea el QR del material POS3.";
+      : "Ring activo. Escanea el QR del material POS1.";
 
   $("activateRingBtn").textContent = "Ring Activo";
 
@@ -857,7 +857,7 @@ function setScanStage(mode) {
   $("cameraTitle").textContent =
     mode === "SHEET"
       ? "Escanear hoja viajera"
-      : "Escanear material POS3";
+      : "Escanear material POS1";
 
   $("cameraSection").scrollIntoView({
     behavior: "smooth",
@@ -951,7 +951,7 @@ function parseMaterialQR(rawValue) {
 
   if (!value) {
     throw new Error(
-      "El QR del material POS3 está vacío o no es válido."
+      "El QR del material POS1 está vacío o no es válido."
     );
   }
 
@@ -1048,7 +1048,7 @@ async function startCamera(mode) {
   $("cameraTitle").textContent =
     mode === "SHEET"
       ? "Escanear hoja viajera"
-      : "Escanear material POS3";
+      : "Escanear material POS1";
 
   $("cameraSection").scrollIntoView({
     behavior: "smooth",
@@ -1092,7 +1092,7 @@ async function startCamera(mode) {
     setCameraStatus(
       mode === "SHEET"
         ? "Apunta al QR de la hoja viajera."
-        : "Apunta exclusivamente al QR del material POS3.",
+        : "Apunta exclusivamente al QR del material POS1.",
       "success"
     );
 
@@ -1231,12 +1231,12 @@ async function logRejected(
 
 
 /* ==========================================
-   9. VALIDAR QR DE HOJA Y RECUPERAR POS3
+   9. VALIDAR QR DE HOJA Y RECUPERAR POS1
 ========================================== */
 
 async function validateSheet(number) {
 
-  // La secuencia y los datos de POS3 provienen del pool cargado en memoria.
+  // La secuencia y los datos de POS1 provienen del pool cargado en memoria.
   // La transacción de consumeSheet vuelve a validar todo directamente en
   // Firestore, por lo que esta caché solo evita lecturas preliminares duplicadas.
   const liveExpected = Number(expectedSheet);
@@ -1302,20 +1302,20 @@ async function validateSheet(number) {
     );
 
     throw new Error(
-      "Esta hoja no tiene un QR de material POS3 registrado por ZL. No se permite consumirla."
+      "Esta hoja no tiene un QR de material POS1 registrado por ZL. No se permite consumirla."
     );
   }
 
-  if (cachedContainer.materialPosition !== "POS3") {
+  if (cachedContainer.materialPosition !== "POS1") {
 
     await logRejected(
       "MATERIAL_POSITION_INVALID",
       number,
-      "El registro de ZL no corresponde a POS3."
+      "El registro de ZL no corresponde a POS1."
     );
 
     throw new Error(
-      "El registro de la hoja no tiene configurada la posición POS3. Solicita revisión de ZL."
+      "El registro de la hoja no tiene configurada la posición POS1. Solicita revisión de ZL."
     );
   }
 
@@ -1330,7 +1330,7 @@ async function validateSheet(number) {
   setStatus(
     "Hoja " +
     padSheet(number) +
-    " validada. Ahora escanea el QR único del material POS3.",
+    " validada. Ahora escanea el QR único del material POS1.",
     "warning"
   );
 
@@ -1342,7 +1342,7 @@ async function validateSheet(number) {
   /*
     IMPORTANTE:
     Se conserva el método elegido y se activa
-    automáticamente para la etapa POS3.
+    automáticamente para la etapa POS1.
   */
 
   setScanStage("MATERIAL");
@@ -1406,7 +1406,7 @@ async function handleScannedCode(rawValue, mode) {
   }
 
 
-  /* ---------- QR DE MATERIAL POS3 ---------- */
+  /* ---------- QR DE MATERIAL POS1 ---------- */
 
   if (mode === "MATERIAL") {
 
@@ -1460,7 +1460,7 @@ async function handleScannedCode(rawValue, mode) {
       await logRejected(
         "MATERIAL_QR_VERIFY",
         currentSheet,
-        "QR de material POS3 incorrecto. El valor escaneado no coincide con el registro de ZL.",
+        "QR de material POS1 incorrecto. El valor escaneado no coincide con el registro de ZL.",
         {
           materialQrScanned: materialQr,
           materialQrExpectedLast4: expectedLast4
@@ -1470,7 +1470,7 @@ async function handleScannedCode(rawValue, mode) {
       scannedMaterialQr = null;
 
       setStatus(
-        "QR INCORRECTO. El material escaneado no corresponde al registrado en ZL. La hoja continúa disponible. Vuelve a escanear POS3.",
+        "QR INCORRECTO. El material escaneado no corresponde al registrado en ZL. La hoja continúa disponible. Vuelve a escanear POS1.",
         "error"
       );
 
@@ -1478,7 +1478,7 @@ async function handleScannedCode(rawValue, mode) {
         "QR incorrecto. Preparando nuevamente el lector.";
 
       setCameraStatus(
-        "Validación rechazada. Escanea nuevamente el QR del material POS3.",
+        "Validación rechazada. Escanea nuevamente el QR del material POS1.",
         "warning"
       );
 
@@ -1499,20 +1499,20 @@ async function handleScannedCode(rawValue, mode) {
       Se detiene el lector y se solicita confirmación.
     */
 
-    stopCamera("Validación POS3 correcta.");
+    stopCamera("Validación POS1 correcta.");
 
     stopRing();
 
     $("ringStatus").textContent =
-      "POS3 validado correctamente. Lector detenido.";
+      "POS1 validado correctamente. Lector detenido.";
 
     setCameraStatus(
-      "POS3 validado correctamente.",
+      "POS1 validado correctamente.",
       "success"
     );
 
     setStatus(
-      "QR POS3 correcto. Coincide con el registro de ZL. Verifica la información y confirma el registro para consumir la hoja.",
+      "QR POS1 correcto. Coincide con el registro de ZL. Verifica la información y confirma el registro para consumir la hoja.",
       "success"
     );
 
@@ -1644,7 +1644,7 @@ async function consumeSheet(materialQrScanned) {
           throw new Error("MATERIAL_QR_MISSING");
         }
 
-        if (containerData.materialPosition !== "POS3") {
+        if (containerData.materialPosition !== "POS1") {
           throw new Error("MATERIAL_POSITION_INVALID");
         }
 
@@ -1717,7 +1717,7 @@ async function consumeSheet(materialQrScanned) {
           action: "CONSUME",
 
           details:
-            "Consumo validado correctamente. QR de material POS3 coincide con el registro de ZL.",
+            "Consumo validado correctamente. QR de material POS1 coincide con el registro de ZL.",
 
           groupId: CONFIG.groupId,
           result: "SUCCESS",
@@ -1835,7 +1835,7 @@ async function consumeSheet(materialQrScanned) {
 
     else if (error.message === "MATERIAL_POSITION_INVALID") {
       message =
-        "El registro no corresponde a POS3. No se realizó el consumo.";
+        "El registro no corresponde a POS1. No se realizó el consumo.";
     }
 
     else if (error.message === "MATERIAL_QR_MISMATCH") {
@@ -1869,7 +1869,7 @@ async function consumeSheet(materialQrScanned) {
     setStatus(message, "error");
 
     $("ringStatus").textContent =
-      "No se realizó el consumo. Puedes volver a escanear POS3.";
+      "No se realizó el consumo. Puedes volver a escanear POS1.";
 
     /*
       La hoja y el QR esperado se conservan
@@ -1889,7 +1889,7 @@ async function consumeSheet(materialQrScanned) {
       $("scanPositionBtn").classList.remove("hidden");
 
       setCameraStatus(
-        "No se realizó el consumo. Puedes volver a escanear POS3.",
+        "No se realizó el consumo. Puedes volver a escanear POS1.",
         "warning"
       );
 
@@ -2209,7 +2209,7 @@ async function loadPool(groupData = currentGroupData) {
     availablePoolCache.clear();
 
     // Solo se consulta el documento de la hoja esperada, nunca el pool completo.
-    // Esta lectura inicial permite conservar la validación anticipada del QR POS3.
+    // Esta lectura inicial permite conservar la validación anticipada del QR POS1.
     if (availableNumbers.includes(Number(expectedSheet))) {
       const containerId =
         CONFIG.groupId + "_hoja_" + padSheet(expectedSheet);
@@ -2405,7 +2405,7 @@ $("cameraModeBtn").addEventListener("click", () => {
 
 
 /*
-  VOLVER A ESCANEAR POS3
+  VOLVER A ESCANEAR POS1
 
   Reactiva el método seleccionado originalmente.
 */
@@ -2423,7 +2423,7 @@ $("scanPositionBtn").addEventListener("click", () => {
   resetConfirmation();
 
   setStatus(
-    "Vuelve a escanear el QR del material POS3.",
+    "Vuelve a escanear el QR del material POS1.",
     "warning"
   );
 
