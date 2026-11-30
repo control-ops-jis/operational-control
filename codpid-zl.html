@@ -584,14 +584,14 @@ footer{
 
     </section>
 
-    <!-- LECTURA MATERIAL POS1 -->
+    <!-- LECTURA MATERIAL POS3 -->
 
     <section class="card hidden" id="materialSection">
 
-        <h2>2. Leer QR de Material POS1</h2>
+        <h2>2. Leer QR de Material POS3</h2>
 
         <div class="status warning" id="materialStatus">
-            La lectura del material POS1 es obligatoria.
+            La lectura del material POS3 es obligatoria.
         </div>
 
         <div class="qr-value hidden" id="materialQrPreview"></div>
@@ -609,7 +609,7 @@ footer{
         <h2>3. Confirmar registro</h2>
 
         <div class="status warning" id="previewStatus">
-            Pendiente de lectura POS1.
+            Pendiente de lectura POS3.
         </div>
 
         <div class="sheet-preview" id="sheetPreview">
@@ -631,7 +631,7 @@ footer{
         <div class="confirm-actions">
 
             <button class="secondary" id="materialScanBtn">
-                Volver a escanear QR POS1
+                Volver a escanear QR POS3
             </button>
 
             <button class="success-btn" id="confirmBtn" disabled>
@@ -917,17 +917,17 @@ function escapeHTML(value) {
 
 
 /* =====================================================
-   6. VALIDACIÓN MATERIAL POS1
+   6. VALIDACIÓN MATERIAL POS3
 ===================================================== */
 
-function validateMaterialPos1QR(rawValue) {
+function validateMaterialPOS3QR(rawValue) {
 
     const value = String(rawValue ?? "").trim();
 
     if (!/^\d{10}$/.test(value)) {
 
         throw new Error(
-            "QR POS1 inválido. Debe contener exactamente 10 dígitos numéricos."
+            "QR POS3 inválido. Debe contener exactamente 10 dígitos numéricos."
         );
     }
 
@@ -1106,19 +1106,19 @@ function setReaderStage(stage) {
     } else {
 
         $("readerStepTitle").textContent =
-            "2. Leer QR de Material POS1";
+            "2. Leer QR de Material POS3";
 
         ringTitle.textContent =
             "◉ Ring Scanner Bluetooth";
 
         ringDescription.textContent =
-            "Escanea el QR de Material POS1. Se validarán exactamente 10 dígitos numéricos.";
+            "Escanea el QR de Material POS3. Se validarán exactamente 10 dígitos numéricos.";
 
         ringInput.placeholder =
-            "Esperando QR Material POS1...";
+            "Esperando QR Material POS3...";
 
         $("readerHelp").textContent =
-            "El método de lectura seleccionado continúa activo para el QR POS1.";
+            "El método de lectura seleccionado continúa activo para el QR POS3.";
     }
 
     /*
@@ -1202,7 +1202,7 @@ function prepareSheet(number, source) {
 
     materialStatus.textContent =
         "Hoja " + padSheet(number) +
-        " identificada. Ahora escanea el QR del material POS1.";
+        " identificada. Ahora escanea el QR del material POS3.";
 
     materialStatus.className =
         "status warning";
@@ -1214,7 +1214,7 @@ function prepareSheet(number, source) {
     sheetPreview.style.display = "block";
 
     previewStatus.textContent =
-        "Pendiente: debes leer el QR del material POS1 para habilitar el registro.";
+        "Pendiente: debes leer el QR del material POS3 para habilitar el registro.";
 
     previewStatus.className = "status warning";
 
@@ -1247,7 +1247,7 @@ function clearPreview() {
     materialSection.classList.add("hidden");
 
     materialStatus.textContent =
-        "La lectura del material POS1 es obligatoria.";
+        "La lectura del material POS3 es obligatoria.";
 
     materialStatus.className = "status warning";
 
@@ -1269,7 +1269,7 @@ function clearPreview() {
 
 
 /* =====================================================
-   11. ACEPTAR MATERIAL POS1
+   11. ACEPTAR MATERIAL POS3
 ===================================================== */
 
 function acceptMaterialQr(rawValue, captureMode) {
@@ -1289,7 +1289,7 @@ function acceptMaterialQr(rawValue, captureMode) {
     }
 
     const materialQr =
-        validateMaterialPos1QR(rawValue);
+        validateMaterialPOS3QR(rawValue);
 
     currentSheet.materialQr = materialQr;
 
@@ -1300,13 +1300,13 @@ function acceptMaterialQr(rawValue, captureMode) {
     materialQrPreview.classList.remove("hidden");
 
     materialStatus.textContent =
-        "QR POS1 válido: 10 dígitos numéricos. Ya puedes confirmar el registro.";
+        "QR POS3 válido: 10 dígitos numéricos. Ya puedes confirmar el registro.";
 
     materialStatus.className =
         "status success";
 
     previewStatus.textContent =
-        "Hoja y QR de Material POS1 identificados y validados. Confirma el registro.";
+        "Hoja y QR de Material POS3 identificados y validados. Confirma el registro.";
 
     previewStatus.className =
         "status success";
@@ -1314,12 +1314,12 @@ function acceptMaterialQr(rawValue, captureMode) {
     confirmBtn.disabled = false;
 
     setCameraStatus(
-        "QR POS1 validado correctamente.",
+        "QR POS3 validado correctamente.",
         "success"
     );
 
     /*
-       Al completar POS1 se detiene el lector.
+       Al completar POS3 se detiene el lector.
        El método seleccionado se conserva para
        el siguiente registro o una relectura.
     */
@@ -1327,7 +1327,7 @@ function acceptMaterialQr(rawValue, captureMode) {
     stopRing(true);
 
     stopCamera(
-        "QR POS1 validado correctamente."
+        "QR POS3 validado correctamente."
     );
 
     previewSection.scrollIntoView({
@@ -1438,7 +1438,7 @@ function activateRing() {
     ) {
 
         setRingStatus(
-            "No hay una lectura POS1 pendiente."
+            "No hay una lectura POS3 pendiente."
         );
 
         return;
@@ -1473,7 +1473,7 @@ function activateRing() {
     setRingStatus(
         activeStage === "SHEET"
             ? "Ring activo. Escanea el QR de la hoja viajera."
-            : "Ring activo. Escanea el QR de Material POS1.",
+            : "Ring activo. Escanea el QR de Material POS3.",
         "success"
     );
 
@@ -1508,9 +1508,9 @@ function processRingScan() {
            qué hacer con el lector:
 
            - Hoja identificada:
-             reactiva automáticamente Ring para POS1.
+             reactiva automáticamente Ring para POS3.
 
-           - POS1 validado:
+           - POS3 validado:
              detiene Ring para confirmar.
         */
 
@@ -1661,7 +1661,7 @@ async function startCamera() {
     ) {
 
         setCameraStatus(
-            "No hay una lectura POS1 pendiente.",
+            "No hay una lectura POS3 pendiente.",
             "error"
         );
 
@@ -1779,7 +1779,7 @@ async function startCamera() {
 
         setCameraStatus(
             activeStage === "MATERIAL"
-                ? "Cámara activa. Apunta al QR del material POS1."
+                ? "Cámara activa. Apunta al QR del material POS3."
                 : "Cámara activa. Apunta al QR de la hoja viajera."
         );
 
@@ -1912,7 +1912,7 @@ function scanLoop() {
 
 
 /* =====================================================
-   15. VOLVER A ESCANEAR MATERIAL POS1
+   15. VOLVER A ESCANEAR MATERIAL POS3
 ===================================================== */
 
 materialScanBtn.addEventListener("click", () => {
@@ -1930,13 +1930,13 @@ materialScanBtn.addEventListener("click", () => {
     confirmBtn.disabled = true;
 
     materialStatus.textContent =
-        "Listo para volver a escanear el QR POS1. Se conservará el método seleccionado.";
+        "Listo para volver a escanear el QR POS3. Se conservará el método seleccionado.";
 
     materialStatus.className =
         "status warning";
 
     previewStatus.textContent =
-        "Pendiente de volver a leer y validar el QR POS1.";
+        "Pendiente de volver a leer y validar el QR POS3.";
 
     previewStatus.className =
         "status warning";
@@ -2264,7 +2264,7 @@ async function registerRejectedAttempt(
 
                 sheetNumber: sheetNumber,
 
-                materialPosition: "POS1",
+                materialPosition: "POS3",
 
                 materialQr: materialQr,
 
@@ -2318,7 +2318,7 @@ async function registerSheet() {
     if (!currentSheet.materialQr) {
 
         alert(
-            "Debes leer el QR del Material POS1 antes de registrar la hoja."
+            "Debes leer el QR del Material POS3 antes de registrar la hoja."
         );
 
         materialSection.scrollIntoView({
@@ -2332,7 +2332,7 @@ async function registerSheet() {
     try {
 
         currentSheet.materialQr =
-            validateMaterialPos1QR(
+            validateMaterialPOS3QR(
                 currentSheet.materialQr
             );
 
@@ -2484,7 +2484,7 @@ async function registerSheet() {
 
                     sheetNumber: sheetNumber,
 
-                    materialPosition: "POS1",
+                    materialPosition: "POS3",
 
                     materialQr: materialQr,
 
@@ -2552,7 +2552,7 @@ async function registerSheet() {
                             ? (
                                 previousStatus === "consumed"
                                     ? "Hoja consumida previamente y registrada nuevamente en el pool Cockpit."
-                                    : "Hoja reactivada por ZL después de haber sido " + previousStatus + " por Soporte. Se capturó nuevamente el QR POS1 y se reemplazó la asociación anterior."
+                                    : "Hoja reactivada por ZL después de haber sido " + previousStatus + " por Soporte. Se capturó nuevamente el QR POS3 y se reemplazó la asociación anterior."
                               )
                             : "Nueva hoja registrada en el pool Cockpit.",
 
@@ -2566,7 +2566,7 @@ async function registerSheet() {
 
                         sheetNumber: sheetNumber,
 
-                        materialPosition: "POS1",
+                        materialPosition: "POS3",
 
                         materialQr: materialQr,
 
@@ -2595,7 +2595,7 @@ async function registerSheet() {
 
         const message = result.previousStatus === "retired" || result.previousStatus === "cancelled"
             ? "La hoja " + formattedSheet +
-              " fue reactivada correctamente. El QR POS1 anterior fue reemplazado."
+              " fue reactivada correctamente. El QR POS3 anterior fue reemplazado."
             : result.isReuse
                 ? "La hoja " + formattedSheet +
                   " fue reutilizada y registrada nuevamente."
