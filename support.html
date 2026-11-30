@@ -744,7 +744,6 @@ if(isIT){
   document.getElementById("tabCaptures").style.display="none";
   document.getElementById("tabReports").style.display="none";
   document.getElementById("tabUsers").style.display="none";
-  openTab("codpidSupport");
 }
 document.getElementById("headerUser").innerText = `${currentUser.name || currentUser.employeeId || "Usuario"} · ${currentUser.role}`;
 
@@ -1934,6 +1933,9 @@ window.loadCodpidSupportGroups=async function(){
         document.getElementById("codpidSupportStatus").textContent="Error al consultar codpidGroups: "+error.message;
     }
 };
+
+// Inicializa CodPid para IT despues de definir la funcion de carga de grupos.
+if(isIT){ openTab("codpidSupport"); }
 
 window.refreshCodpidSupport=async function(){
     const groupId=document.getElementById("codpidSupportGroup").value;
