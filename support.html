@@ -572,7 +572,7 @@ th:first-child{
     <div class="panel" id="codpidSupportPanel" style="display:none;">
         <h2>Contingencia administrativa CodPid</h2>
         <div class="codpid-support-warning">
-            Herramienta exclusiva para Admin / IT. Permite ajustar el siguiente número esperado y sincronizar el resumen de hojas disponibles. La sincronización inicial debe ejecutarse con ZL y PU detenidos. Las hojas omitidas se calculan a partir del ajuste y solo se pueden retirar o cancelar si actualmente siguen disponibles. No se eliminan documentos ni auditoría.
+            Herramienta exclusiva para Admin / IT. Permite ajustar el siguiente número esperado y liberar hojas omitidas. La sincronización o contingencia debe ejecutarse con ZL y PU detenidos. Al liberar una hoja se retira el registro anterior, se borra el QR POS1 y se exige un nuevo registro ZL. No se eliminan documentos ni auditoría.
         </div>
         <div class="codpid-support-grid">
             <div class="codpid-support-box">
@@ -597,7 +597,21 @@ th:first-child{
 
         </div>
         <div id="codpidSupportStatus" class="codpid-support-status">Selecciona un grupo para consultar su secuencia.</div>
-        <p class="codpid-note">El ajuste de secuencia registra automáticamente la omisión de hojas disponibles que quedan en el salto.</p>
+        <p class="codpid-note">Las hojas dentro del salto quedan bloqueadas para ZL. Esta acción también permite corregir hojas que una versión anterior de Soporte haya liberado incorrectamente conservando un QR viejo: retira el registro disponible, borra el QR POS1 y exige un nuevo registro ZL.</p>
+
+        <div class="codpid-support-grid" style="margin-top:18px;">
+            <div class="codpid-support-box">
+                <label for="codpidSupportReleaseSheet">Hoja disponible a retirar y limpiar (01–100)</label>
+                <input id="codpidSupportReleaseSheet" type="number" min="1" max="100" placeholder="Ej. 20">
+            </div>
+            <div class="codpid-support-box">
+                <label for="codpidSupportReleaseReason">Motivo obligatorio de liberación</label>
+                <textarea id="codpidSupportReleaseReason" placeholder="Describe por qué se libera la hoja omitida"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="secondary-btn" onclick="releaseOmittedCodpidSheet()">Retirar hoja y limpiar QR POS1 para nuevo registro ZL</button>
+        </div>
     </div>
 
 </div>
@@ -1960,6 +1974,109 @@ window.refreshCodpidSupport=async function(){
 
 
 
+window.releaseOmittedCodpidSheet=async function(){
+    if(codpidSupportBusy)return;
+
+    const groupId=document.getElementById("codpidSupportGroup").value;
+    const sheetNumber=supportSheet(document.getElementById("codpidSupportReleaseSheet").value);
+    const reason=document.getElementById("codpidSupportReleaseReason").value.trim();
+
+    if(!groupId){alert("Selecciona un grupo CodPid.");return;}
+    if(!sheetNumber){alert("Ingresa un número de hoja entre 01 y 100.");return;}
+    if(!reason){alert("El motivo de liberación es obligatorio.");return;}
+
+    const containerId=groupId+"_hoja_"+supportPad(sheetNumber);
+    const groupRef=doc(db,"codpidGroups",groupId);
+    const containerRef=doc(db,"codpidContainers",containerId);
+    const auditRef=doc(collection(db,"codpidAudit"));
+
+    if(!confirm(`Se retirará la hoja ${supportPad(sheetNumber)} del grupo ${supportGroupName(groupId)}.\n\nEl registro anterior quedará retirado, se borrará su QR POS1 y saldrá del resumen disponible. Después ZL deberá capturar un QR nuevo. Esta acción también corrige registros que hayan quedado disponibles con un QR anterior por la versión previa de Soporte.\n\nMotivo: ${reason}\n\n¿Continuar?`))return;
+
+    codpidSupportBusy=true;
+    try{
+        await runTransaction(db,async tx=>{
+            const groupSnap=await tx.get(groupRef);
+            const containerSnap=await tx.get(containerRef);
+
+            if(!groupSnap.exists())throw new Error("El grupo no existe.");
+            if(!containerSnap.exists())throw new Error("No existe un registro para esa hoja.");
+
+            const groupData=groupSnap.data();
+            const data=containerSnap.data();
+            if(data.groupId!==groupId||Number(data.sheetNumber)!==sheetNumber){
+                throw new Error("El documento no corresponde al grupo y hoja seleccionados.");
+            }
+            if(data.status!=="available"){
+                throw new Error("Solo se pueden retirar hojas que actualmente estén en estado available.");
+            }
+            if(!Array.isArray(groupData.availableSheetNumbers)){
+                throw new Error("El resumen operativo del grupo no está inicializado.");
+            }
+
+            const updatedAvailable=groupData.availableSheetNumbers
+                .map(Number)
+                .filter(n=>Number.isInteger(n)&&n>=1&&n<=100&&n!==sheetNumber);
+
+            tx.update(containerRef,{
+                status:"retired",
+                materialPosition:null,
+                materialQr:null,
+                materialQrLast4:null,
+                materialCaptureMode:null,
+                materialCapturedBy:null,
+                materialCapturedByName:null,
+                materialCapturedAt:null,
+                consumedAt:null,
+                consumedBy:null,
+                consumedByName:null,
+                consumedPosition:null,
+                consumedMaterialQr:null,
+                supportOmitted:false,
+                supportOmittedAdjustmentId:null,
+                supportOmittedAt:null,
+                supportOmittedBy:null,
+                supportReleasedAt:serverTimestamp(),
+                supportReleasedBy:supportUserId(),
+                updatedAt:serverTimestamp()
+            });
+
+            tx.update(groupRef,{
+                availableSheetNumbers:updatedAvailable,
+                updatedAt:serverTimestamp(),
+                updatedBy:supportUserId()
+            });
+
+            tx.set(auditRef,{
+                action:"SUPPORT_RETIRE",
+                eventType:"SUPPORT_RETIRE",
+                result:"SUCCESS",
+                groupId,
+                sheetNumber,
+                previousStatus:data.status,
+                previousMaterialQrLast4:data.materialQrLast4||null,
+                reason,
+                details:`Hoja ${supportPad(sheetNumber)} retirada desde Soporte (marca de omisión previa: ${data.supportOmitted===true}). Se limpió el QR POS1 anterior; requiere un nuevo registro ZL. Motivo: ${reason}`,
+                userId:supportUserId(),
+                userName:supportUserName(),
+                userRole:currentUser.role,
+                timestamp:serverTimestamp(),
+                createdAt:serverTimestamp()
+            });
+        });
+
+        document.getElementById("codpidSupportReleaseSheet").value="";
+        document.getElementById("codpidSupportReleaseReason").value="";
+        alert(`La hoja ${supportPad(sheetNumber)} fue retirada correctamente. El QR anterior quedó eliminado del documento operativo. ZL debe registrarla nuevamente con un QR POS1 nuevo.`);
+        await refreshCodpidSupport();
+        codpidReportLoaded=false;
+    }catch(error){
+        console.error("Error liberando hoja omitida CodPid",error);
+        alert("No se pudo retirar la hoja: "+error.message);
+    }finally{
+        codpidSupportBusy=false;
+    }
+};
+
 window.adjustCodpidExpectedSequence=async function(){
     if(codpidSupportBusy)return;
 
@@ -1973,146 +2090,88 @@ window.adjustCodpidExpectedSequence=async function(){
 
     const groupRef=doc(db,"codpidGroups",groupId);
     const auditRef=doc(collection(db,"codpidAudit"));
-
-    // Firestore Web SDK no permite tx.get(query). Primero obtenemos
-    // las referencias del grupo y luego leemos cada documento dentro
-    // de la transacción para validar su estado actual antes de escribir.
-    const containersQuery=query(
-        collection(db,"codpidContainers"),
-        where("groupId","==",groupId)
-    );
-
+    const containersQuery=query(collection(db,"codpidContainers"),where("groupId","==",groupId));
     const containersSnapshot=await getDocs(containersQuery);
     const candidateRefs=containersSnapshot.docs.map(d=>d.ref);
 
     const currentShown=supportSheet(document.getElementById("codpidSupportCurrent").textContent.trim());
-    const previewSkipped=currentShown&&currentShown!==target
-        ?supportCircularSkipped(currentShown,target)
-        :[];
+    const previewSkipped=currentShown&&currentShown!==target?supportCircularSkipped(currentShown,target):[];
+    if(currentShown===target){alert("El destino es igual a la secuencia esperada actual.");return;}
 
-    if(currentShown===target){
-        alert("El destino es igual a la secuencia esperada actual.");
-        return;
-    }
-
-    const confirmText=`CONFIRMAR AJUSTE CODPID
-
-Grupo: ${supportGroupName(groupId)}
-Secuencia actual: ${currentShown?supportPad(currentShown):"No disponible"}
-Nueva secuencia: ${supportPad(target)}
-
-Se omitirán en el flujo: ${previewSkipped.map(supportPad).join(", ")||"(no calculado)"}.
-
-Las hojas registradas disponibles dentro del nuevo rango se marcarán como omitidas. Las hojas que anteriormente fueron omitidas por Soporte y que ya no pertenezcan al nuevo rango volverán a estar disponibles automáticamente.
-
-Motivo: ${reason}
-
-¿Deseas aplicar el ajuste?`;
-
+    const confirmText=`CONFIRMAR AJUSTE CODPID\n\nGrupo: ${supportGroupName(groupId)}\nSecuencia actual: ${currentShown?supportPad(currentShown):"No disponible"}\nNueva secuencia: ${supportPad(target)}\n\nSe omitirán en el flujo: ${previewSkipped.map(supportPad).join(", ")||"(no calculado)"}.\n\nLas hojas disponibles dentro del salto quedarán marcadas como omitidas y fuera del pool PU. Las hojas que salgan de una omisión anterior serán retiradas y se borrará su QR anterior; ZL tendrá que registrarlas nuevamente con un QR nuevo.\n\nMotivo: ${reason}\n\n¿Deseas aplicar el ajuste?`;
     if(!confirm(confirmText))return;
 
     codpidSupportBusy=true;
-
     try{
         let adjustment=null;
-
         await runTransaction(db,async tx=>{
             const groupSnap=await tx.get(groupRef);
-
-            if(!groupSnap.exists()){
-                throw new Error("El grupo ya no existe.");
-            }
+            if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
 
             const groupData=groupSnap.data();
             const oldExpected=supportSheet(groupData.nextExpectedSheet);
-
-            if(!oldExpected){
-                throw new Error("La secuencia esperada actual del grupo es inválida.");
-            }
-
-            if(!Array.isArray(groupData.availableSheetNumbers)){
-                throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
-            }
-
-            if(oldExpected===target){
-                throw new Error("La secuencia destino es igual a la secuencia actual; no se realizó ningún cambio.");
-            }
+            if(!oldExpected)throw new Error("La secuencia esperada actual del grupo es inválida.");
+            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero la sincronización del resumen operativo.");
+            if(oldExpected===target)throw new Error("La secuencia destino es igual a la secuencia actual.");
 
             const skipped=supportCircularSkipped(oldExpected,target);
             const skippedSet=new Set(skipped);
             const freshSnapshots=[];
-
-            // Leer todos los documentos antes de realizar cualquier escritura.
-            // Esto conserva la validación transaccional del estado real de cada hoja.
             for(const ref of candidateRefs){
-                const freshSnap=await tx.get(ref);
-                if(freshSnap.exists()){
-                    freshSnapshots.push(freshSnap);
-                }
+                const snap=await tx.get(ref);
+                if(snap.exists())freshSnapshots.push(snap);
             }
 
-            // Hojas disponibles que quedan dentro del nuevo tramo omitido.
-            // Incluye las que ya estaban omitidas y las que se omiten ahora.
             const omittedAvailable=freshSnapshots.filter(s=>{
-                const data=s.data();
-                return data.groupId===groupId
-                    && data.status==="available"
-                    && skippedSet.has(Number(data.sheetNumber));
+                const d=s.data();
+                return d.groupId===groupId&&d.status==="available"&&skippedSet.has(Number(d.sheetNumber));
             });
-
-            // Solo escribimos en las que todavía no estaban marcadas como omitidas.
-            const newlyOmitted=omittedAvailable.filter(s=>{
-                return s.data().supportOmitted!==true;
-            });
-
-            // Liberamos únicamente hojas disponibles que fueron omitidas por Soporte
-            // anteriormente y que ya no forman parte del nuevo tramo omitido.
-            // Las hojas consumidas, retiradas o canceladas nunca se modifican.
+            const newlyOmitted=omittedAvailable.filter(s=>s.data().supportOmitted!==true);
             const released=freshSnapshots.filter(s=>{
-                const data=s.data();
-                return data.groupId===groupId
-                    && data.status==="available"
-                    && data.supportOmitted===true
-                    && !skippedSet.has(Number(data.sheetNumber));
+                const d=s.data();
+                return d.groupId===groupId&&d.status==="available"&&d.supportOmitted===true&&!skippedSet.has(Number(d.sheetNumber));
             });
 
-            const skippedContainerIds=omittedAvailable.map(s=>s.id);
             const skippedRegisteredSheets=omittedAvailable.map(s=>Number(s.data().sheetNumber));
-            const releasedContainerIds=released.map(s=>s.id);
+            const skippedContainerIds=omittedAvailable.map(s=>s.id);
             const releasedRegisteredSheets=released.map(s=>Number(s.data().sheetNumber));
+            const releasedContainerIds=released.map(s=>s.id);
 
-            // Marcar nuevas omisiones. Las que ya estaban omitidas dentro del nuevo
-            // rango conservan sus metadatos originales y no generan escrituras extra.
-            newlyOmitted.forEach(s=>{
-                tx.update(s.ref,{
-                    supportOmitted:true,
-                    supportOmittedAdjustmentId:auditRef.id,
-                    supportOmittedAt:serverTimestamp(),
-                    supportOmittedBy:supportUserId()
-                });
-            });
+            newlyOmitted.forEach(s=>tx.update(s.ref,{
+                supportOmitted:true,
+                supportOmittedAdjustmentId:auditRef.id,
+                supportOmittedAt:serverTimestamp(),
+                supportOmittedBy:supportUserId()
+            }));
 
-            // Rehabilitar las hojas que salen del rango omitido.
-            released.forEach(s=>{
-                tx.update(s.ref,{
-                    supportOmitted:false,
-                    supportOmittedAdjustmentId:null,
-                    supportOmittedAt:null,
-                    supportOmittedBy:null
-                });
-            });
+            // Una hoja que sale de una omisión anterior NO vuelve a PU:
+            // se retira, se limpia el QR viejo y ZL deberá registrarla de nuevo.
+            released.forEach(s=>tx.update(s.ref,{
+                status:"retired",
+                materialPosition:null,
+                materialQr:null,
+                materialQrLast4:null,
+                materialCaptureMode:null,
+                materialCapturedBy:null,
+                materialCapturedByName:null,
+                materialCapturedAt:null,
+                consumedAt:null,
+                consumedBy:null,
+                consumedByName:null,
+                consumedPosition:null,
+                consumedMaterialQr:null,
+                supportOmitted:false,
+                supportOmittedAdjustmentId:null,
+                supportOmittedAt:null,
+                supportOmittedBy:null,
+                supportReleasedAt:serverTimestamp(),
+                supportReleasedBy:supportUserId(),
+                updatedAt:serverTimestamp()
+            }));
 
-            // Mantener sincronizado el resumen operativo del grupo:
-            // quitar hojas del nuevo tramo omitido y reincorporar las liberadas.
-            const availableSet=new Set(
-                groupData.availableSheetNumbers
-                    .map(Number)
-                    .filter(number=>Number.isInteger(number)&&number>=1&&number<=100&&!skippedSet.has(number))
-            );
-
-            releasedRegisteredSheets.forEach(number=>availableSet.add(number));
-
-            const updatedAvailableSheetNumbers=Array.from(availableSet).sort((a,b)=>a-b);
+            const updatedAvailable=groupData.availableSheetNumbers
+                .map(Number)
+                .filter(n=>Number.isInteger(n)&&n>=1&&n<=100&&!skippedSet.has(n)&&!releasedRegisteredSheets.includes(n));
 
             const audit={
                 action:"SUPPORT_SEQUENCE_ADJUST",
@@ -2128,7 +2187,7 @@ Motivo: ${reason}
                 releasedRegisteredSheets,
                 releasedContainerIds,
                 reason,
-                details:`Secuencia esperada ajustada de ${supportPad(oldExpected)} a ${supportPad(target)}. Hojas omitidas en el avance: ${skipped.map(supportPad).join(", ")||"ninguna"}. Hojas registradas disponibles que permanecen omitidas: ${skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Hojas liberadas automáticamente por salir del rango omitido: ${releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Motivo: ${reason}`,
+                details:`Secuencia ajustada de ${supportPad(oldExpected)} a ${supportPad(target)}. Hojas omitidas disponibles: ${skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Hojas liberadas de omisiones anteriores y retiradas para nuevo registro ZL (QR anterior borrado): ${releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Motivo: ${reason}`,
                 userId:supportUserId(),
                 userName:supportUserName(),
                 userRole:currentUser.role,
@@ -2138,34 +2197,19 @@ Motivo: ${reason}
 
             tx.update(groupRef,{
                 nextExpectedSheet:target,
-                availableSheetNumbers:updatedAvailableSheetNumbers,
+                availableSheetNumbers:updatedAvailable,
                 updatedAt:serverTimestamp(),
                 updatedBy:supportUserId(),
                 supportLastAdjustmentReason:reason
             });
-
             tx.set(auditRef,audit);
-
-            adjustment={
-                oldExpected,
-                target,
-                skipped,
-                skippedRegisteredSheets,
-                releasedRegisteredSheets
-            };
+            adjustment={oldExpected,target,skipped,skippedRegisteredSheets,releasedRegisteredSheets};
         });
 
         document.getElementById("codpidSupportReason").value="";
-
-        alert(
-            `Ajuste realizado. Secuencia esperada: ${supportPad(adjustment.oldExpected)} → ${supportPad(adjustment.target)}.\n\n`+
-            `Hojas registradas disponibles omitidas: ${adjustment.skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.\n\n`+
-            `Hojas liberadas automáticamente: ${adjustment.releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.`
-        );
-
+        alert(`Ajuste realizado. Secuencia esperada: ${supportPad(adjustment.oldExpected)} → ${supportPad(adjustment.target)}.\n\nHojas que permanecen omitidas: ${adjustment.skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.\n\nHojas liberadas y retiradas (QR anterior borrado; requieren nuevo registro ZL): ${adjustment.releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.`);
         await refreshCodpidSupport();
         codpidReportLoaded=false;
-
     }catch(error){
         console.error("Error ajustando secuencia CodPid",error);
         alert("No se realizó el ajuste: "+error.message);
@@ -2173,7 +2217,6 @@ Motivo: ${reason}
         codpidSupportBusy=false;
     }
 };
-
 
 
 // =====================================================
