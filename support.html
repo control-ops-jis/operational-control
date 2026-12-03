@@ -1962,14 +1962,18 @@ window.refreshCodpidSupport=async function(){
 
 window.adjustCodpidExpectedSequence=async function(){
     if(codpidSupportBusy)return;
+
     const groupId=document.getElementById("codpidSupportGroup").value;
     const target=supportSheet(document.getElementById("codpidSupportTarget").value);
     const reason=document.getElementById("codpidSupportReason").value.trim();
+
     if(!groupId){alert("Selecciona un grupo CodPid.");return;}
     if(!target){alert("La nueva secuencia debe ser un número entre 01 y 100.");return;}
     if(!reason){alert("El motivo del ajuste es obligatorio.");return;}
+
     const groupRef=doc(db,"codpidGroups",groupId);
     const auditRef=doc(collection(db,"codpidAudit"));
+
     // Firestore Web SDK no permite tx.get(query). Primero obtenemos
     // las referencias del grupo y luego leemos cada documento dentro
     // de la transacción para validar su estado actual antes de escribir.
@@ -1977,51 +1981,161 @@ window.adjustCodpidExpectedSequence=async function(){
         collection(db,"codpidContainers"),
         where("groupId","==",groupId)
     );
+
     const containersSnapshot=await getDocs(containersQuery);
     const candidateRefs=containersSnapshot.docs.map(d=>d.ref);
+
     const currentShown=supportSheet(document.getElementById("codpidSupportCurrent").textContent.trim());
-    const previewSkipped=currentShown&&currentShown!==target?supportCircularSkipped(currentShown,target):[];
-    if(currentShown===target){alert("El destino es igual a la secuencia esperada actual.");return;}
-    const confirmText=`CONFIRMAR AJUSTE CODPID\n\nGrupo: ${supportGroupName(groupId)}\nSecuencia actual: ${currentShown?supportPad(currentShown):"No disponible"}\nNueva secuencia: ${supportPad(target)}\n\nSe omitirán en el flujo: ${previewSkipped.map(supportPad).join(", ")||"(no calculado)"}.\n\nLas hojas registradas disponibles en ese rango se identificarán como omitidas para esta herramienta.\n\nMotivo: ${reason}\n\n¿Deseas aplicar el ajuste?`;
+    const previewSkipped=currentShown&&currentShown!==target
+        ?supportCircularSkipped(currentShown,target)
+        :[];
+
+    if(currentShown===target){
+        alert("El destino es igual a la secuencia esperada actual.");
+        return;
+    }
+
+    const confirmText=`CONFIRMAR AJUSTE CODPID
+
+Grupo: ${supportGroupName(groupId)}
+Secuencia actual: ${currentShown?supportPad(currentShown):"No disponible"}
+Nueva secuencia: ${supportPad(target)}
+
+Se omitirán en el flujo: ${previewSkipped.map(supportPad).join(", ")||"(no calculado)"}.
+
+Las hojas registradas disponibles dentro del nuevo rango se marcarán como omitidas. Las hojas que anteriormente fueron omitidas por Soporte y que ya no pertenezcan al nuevo rango volverán a estar disponibles automáticamente.
+
+Motivo: ${reason}
+
+¿Deseas aplicar el ajuste?`;
+
     if(!confirm(confirmText))return;
+
     codpidSupportBusy=true;
+
     try{
         let adjustment=null;
+
         await runTransaction(db,async tx=>{
             const groupSnap=await tx.get(groupRef);
-            if(!groupSnap.exists())throw new Error("El grupo ya no existe.");
+
+            if(!groupSnap.exists()){
+                throw new Error("El grupo ya no existe.");
+            }
+
             const groupData=groupSnap.data();
             const oldExpected=supportSheet(groupData.nextExpectedSheet);
-            if(!oldExpected)throw new Error("La secuencia esperada actual del grupo es inválida.");
-            if(!Array.isArray(groupData.availableSheetNumbers))throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
-            if(oldExpected===target)throw new Error("La secuencia destino es igual a la secuencia actual; no se realizó ningún cambio.");
+
+            if(!oldExpected){
+                throw new Error("La secuencia esperada actual del grupo es inválida.");
+            }
+
+            if(!Array.isArray(groupData.availableSheetNumbers)){
+                throw new Error("El resumen operativo no está inicializado. Ejecuta primero Sincronizar resumen operativo.");
+            }
+
+            if(oldExpected===target){
+                throw new Error("La secuencia destino es igual a la secuencia actual; no se realizó ningún cambio.");
+            }
+
             const skipped=supportCircularSkipped(oldExpected,target);
+            const skippedSet=new Set(skipped);
             const freshSnapshots=[];
-            // Leer documentos individuales: Transaction.get acepta DocumentReference,
-            // no Query. Todas las lecturas se completan antes de cualquier escritura.
+
+            // Leer todos los documentos antes de realizar cualquier escritura.
+            // Esto conserva la validación transaccional del estado real de cada hoja.
             for(const ref of candidateRefs){
                 const freshSnap=await tx.get(ref);
-                if(freshSnap.exists()) freshSnapshots.push(freshSnap);
+                if(freshSnap.exists()){
+                    freshSnapshots.push(freshSnap);
+                }
             }
-            const eligible=freshSnapshots.filter(s=>{
+
+            // Hojas disponibles que quedan dentro del nuevo tramo omitido.
+            // Incluye las que ya estaban omitidas y las que se omiten ahora.
+            const omittedAvailable=freshSnapshots.filter(s=>{
                 const data=s.data();
-                return data.groupId===groupId && data.status==="available" && skipped.includes(Number(data.sheetNumber));
+                return data.groupId===groupId
+                    && data.status==="available"
+                    && skippedSet.has(Number(data.sheetNumber));
             });
-            const skippedContainerIds=eligible.map(d=>d.id);
-            const skippedRegisteredSheets=eligible.map(d=>Number(d.data().sheetNumber));
+
+            // Solo escribimos en las que todavía no estaban marcadas como omitidas.
+            const newlyOmitted=omittedAvailable.filter(s=>{
+                return s.data().supportOmitted!==true;
+            });
+
+            // Liberamos únicamente hojas disponibles que fueron omitidas por Soporte
+            // anteriormente y que ya no forman parte del nuevo tramo omitido.
+            // Las hojas consumidas, retiradas o canceladas nunca se modifican.
+            const released=freshSnapshots.filter(s=>{
+                const data=s.data();
+                return data.groupId===groupId
+                    && data.status==="available"
+                    && data.supportOmitted===true
+                    && !skippedSet.has(Number(data.sheetNumber));
+            });
+
+            const skippedContainerIds=omittedAvailable.map(s=>s.id);
+            const skippedRegisteredSheets=omittedAvailable.map(s=>Number(s.data().sheetNumber));
+            const releasedContainerIds=released.map(s=>s.id);
+            const releasedRegisteredSheets=released.map(s=>Number(s.data().sheetNumber));
+
+            // Marcar nuevas omisiones. Las que ya estaban omitidas dentro del nuevo
+            // rango conservan sus metadatos originales y no generan escrituras extra.
+            newlyOmitted.forEach(s=>{
+                tx.update(s.ref,{
+                    supportOmitted:true,
+                    supportOmittedAdjustmentId:auditRef.id,
+                    supportOmittedAt:serverTimestamp(),
+                    supportOmittedBy:supportUserId()
+                });
+            });
+
+            // Rehabilitar las hojas que salen del rango omitido.
+            released.forEach(s=>{
+                tx.update(s.ref,{
+                    supportOmitted:false,
+                    supportOmittedAdjustmentId:null,
+                    supportOmittedAt:null,
+                    supportOmittedBy:null
+                });
+            });
+
+            // Mantener sincronizado el resumen operativo del grupo:
+            // quitar hojas del nuevo tramo omitido y reincorporar las liberadas.
+            const availableSet=new Set(
+                groupData.availableSheetNumbers
+                    .map(Number)
+                    .filter(number=>Number.isInteger(number)&&number>=1&&number<=100&&!skippedSet.has(number))
+            );
+
+            releasedRegisteredSheets.forEach(number=>availableSet.add(number));
+
+            const updatedAvailableSheetNumbers=Array.from(availableSet).sort((a,b)=>a-b);
+
             const audit={
-                action:"SUPPORT_SEQUENCE_ADJUST",eventType:"SUPPORT_SEQUENCE_ADJUST",result:"SUCCESS",
-                groupId,fromExpectedSheet:oldExpected,toExpectedSheet:target,
-                sheetNumber:target,skippedSheetNumbers:skipped,skippedRegisteredSheets,skippedContainerIds,
-                reason,details:`Secuencia esperada ajustada de ${supportPad(oldExpected)} a ${supportPad(target)}. Hojas omitidas en el avance: ${skipped.map(supportPad).join(", ")||"ninguna"}. Hojas registradas disponibles identificadas: ${skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Motivo: ${reason}`,
-                userId:supportUserId(),userName:supportUserName(),userRole:currentUser.role,
-                timestamp:serverTimestamp(),createdAt:serverTimestamp()
+                action:"SUPPORT_SEQUENCE_ADJUST",
+                eventType:"SUPPORT_SEQUENCE_ADJUST",
+                result:"SUCCESS",
+                groupId,
+                fromExpectedSheet:oldExpected,
+                toExpectedSheet:target,
+                sheetNumber:target,
+                skippedSheetNumbers:skipped,
+                skippedRegisteredSheets,
+                skippedContainerIds,
+                releasedRegisteredSheets,
+                releasedContainerIds,
+                reason,
+                details:`Secuencia esperada ajustada de ${supportPad(oldExpected)} a ${supportPad(target)}. Hojas omitidas en el avance: ${skipped.map(supportPad).join(", ")||"ninguna"}. Hojas registradas disponibles que permanecen omitidas: ${skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Hojas liberadas automáticamente por salir del rango omitido: ${releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}. Motivo: ${reason}`,
+                userId:supportUserId(),
+                userName:supportUserName(),
+                userRole:currentUser.role,
+                timestamp:serverTimestamp(),
+                createdAt:serverTimestamp()
             };
-            eligible.forEach(d=>tx.update(doc(db,"codpidContainers",d.id),{supportOmitted:true,supportOmittedAdjustmentId:auditRef.id,supportOmittedAt:serverTimestamp(),supportOmittedBy:supportUserId()}));
-            const skippedSet=new Set(skippedRegisteredSheets);
-            const updatedAvailableSheetNumbers=groupData.availableSheetNumbers
-                .map(Number)
-                .filter(number=>!skippedSet.has(number));
+
             tx.update(groupRef,{
                 nextExpectedSheet:target,
                 availableSheetNumbers:updatedAvailableSheetNumbers,
@@ -2029,17 +2143,35 @@ window.adjustCodpidExpectedSequence=async function(){
                 updatedBy:supportUserId(),
                 supportLastAdjustmentReason:reason
             });
+
             tx.set(auditRef,audit);
-            adjustment={oldExpected,target,skipped,skippedRegisteredSheets};
+
+            adjustment={
+                oldExpected,
+                target,
+                skipped,
+                skippedRegisteredSheets,
+                releasedRegisteredSheets
+            };
         });
+
         document.getElementById("codpidSupportReason").value="";
-        alert(`Ajuste realizado. Secuencia esperada: ${supportPad(adjustment.oldExpected)} → ${supportPad(adjustment.target)}. Hojas registradas disponibles omitidas: ${adjustment.skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.`);
+
+        alert(
+            `Ajuste realizado. Secuencia esperada: ${supportPad(adjustment.oldExpected)} → ${supportPad(adjustment.target)}.\n\n`+
+            `Hojas registradas disponibles omitidas: ${adjustment.skippedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.\n\n`+
+            `Hojas liberadas automáticamente: ${adjustment.releasedRegisteredSheets.map(supportPad).join(", ")||"ninguna"}.`
+        );
+
         await refreshCodpidSupport();
         codpidReportLoaded=false;
+
     }catch(error){
         console.error("Error ajustando secuencia CodPid",error);
         alert("No se realizó el ajuste: "+error.message);
-    }finally{codpidSupportBusy=false;}
+    }finally{
+        codpidSupportBusy=false;
+    }
 };
 
 
